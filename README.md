@@ -119,6 +119,30 @@ git clone https://github.com/netdragon-beep/speak-for-me.git
 cd speak-for-me
 ```
 
+#### ★ clone 之后先做这两步（各一次）
+
+**1. 设你自己的 git 身份。** 不设的话，你的提交会挂在本机**环境预置的他人身份**
+（`BOSA-Researcher`）下，GitHub 上认不出是你推的：
+
+```bash
+git config user.name  "你的名字"
+git config user.email "<你的数字ID>+<你的用户名>@users.noreply.github.com"
+```
+
+用 noreply 形式是为了不把私人邮箱写进 commit 历史（那个数字 ID 在 GitHub
+设置页 → Emails → Keep my email addresses private 那一行里）。
+
+**2. 启用钩子。** 仓库里的 `.githooks/` 提供自动推送与远端提醒，但 git 的
+`core.hooksPath` 是**本地配置**，每台机器要点一次头：
+
+```bash
+./tools/enable_hooks.sh        # Git Bash / macOS / Linux
+tools\enable_hooks.bat         # Windows 双击也行
+```
+
+启用后你**不用再手动 `git push`**：提交和合并之后会自动推，推之前先过隐私闸。
+细节见本节末尾「日常协作」。
+
 **你至少要装两样**（Android Studio 可选）：
 
 | 装什么 | 怎么装 | 装完要做什么 |
@@ -157,6 +181,43 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | 护理 / 用药线 | `EXPERIMENTS.md` §9 / §10 | 含真机验证步骤与诚实边界 |
 
 **改完交给队长验** —— 他跑 `tools/verify_care.py`（真机 11 步）过一遍再进 `main`。
+
+#### 日常协作：远端同步与自动化
+
+两个人同时改一个仓，最容易出的不是「写不出来」，是**很久没看远端** ——
+等到要合并那天才发现改的是同一批文件。所以这套东西只有两个动作：
+
+| 什么时候 | 跑什么 | 它做什么 |
+|---|---|---|
+| **开工前** | `python tools/git_sync.py check` | 看远端有没有别人的新提交，落后几个说得清清楚楚 |
+| **收工后** | 什么都不用做 | `post-commit` 钩子自动推：先过隐私闸，再推 |
+
+落后的处理：
+
+```bash
+python tools/git_sync.py check --pull    # 能快进就快进（不产生合并提交）
+python tools/git_sync.py sync            # 一键：拉 + 过闸 + 推
+```
+
+**它刻意不做的事**（不是没做完，是不做）：
+
+- **不自动合并** —— 落后时只做 `--ff-only` 快进；两边都改过同一处就停下报告，
+  留给人处理。合并要人批准。
+- **不 force push**，任何情况下都不。
+- **不给没有 upstream 的分支自动建远端分支**（新建分支后先手动
+  `git push -u origin <分支>` 一次，之后才会自动推）。
+
+**三条逃生门**：
+
+```bash
+GIT_SYNC_SKIP=1 git commit ...             # 这次不自动推（批量 rebase / 改写历史时用）
+python tools/git_sync.py push --skip-gate  # 这次不过隐私闸（明确知道自己在干什么时）
+python tools/git_sync.py status            # 只看状态，什么都不动
+```
+
+> 隐私闸跑的是 `codedev-workflow` 的 `preflight_gate.py`。队长机器上装了这个插件，
+> 所以会真跑；**你机器上没装的话，脚本会提示「跳过隐私闸」并照常推** ——
+> `.gitignore` 那道兜底仍在，但密钥这类东西别指望它，靠自觉。
 
 ### 3.1 先决条件（★ 队长本机状态：已全部就绪，队友见 3.0）
 
