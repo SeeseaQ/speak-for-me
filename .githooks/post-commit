@@ -1,0 +1,25 @@
+#!/bin/sh
+# 提交后 —— 自动推送到远端。
+#
+# 推之前会依次过三道：
+#   1. 远端有没有新提交（有就先别推，推了也被拒）
+#   2. Harness 里这个项目有没有被设成 remote_push=blocked
+#   3. 隐私闸（密钥 / 本机绝对路径 / 硬编码凭据）
+# 任何一道不过，本地提交保留、远端不动 —— 想人工接管时看脚本输出的提示。
+#
+# 逃生门：GIT_SYNC_SKIP=1 git rebase ...    （批量改写历史时别让它一路推）
+
+[ -n "$GIT_SYNC_SKIP" ] && exit 0
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+[ -f "$ROOT/tools/git_sync.py" ] || exit 0
+
+if command -v python3 >/dev/null 2>&1; then
+  python3 "$ROOT/tools/git_sync.py" push --auto
+elif command -v python >/dev/null 2>&1; then
+  python "$ROOT/tools/git_sync.py" push --auto
+elif command -v py >/dev/null 2>&1; then
+  py -3 "$ROOT/tools/git_sync.py" push --auto
+fi
+
+exit 0

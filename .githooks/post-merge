@@ -1,0 +1,20 @@
+#!/bin/sh
+# 合并后 —— 把合并结果推上去。
+#
+# 合并（不管是 pull 带下来的还是本地 merge 的）意味着工作区已经翻篇，
+# 不推的话队友看到的是旧状态，等于又一次"很久没看远端"。
+
+[ -n "$GIT_SYNC_SKIP" ] && exit 0
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+[ -f "$ROOT/tools/git_sync.py" ] || exit 0
+
+if command -v python3 >/dev/null 2>&1; then
+  python3 "$ROOT/tools/git_sync.py" push --auto
+elif command -v python >/dev/null 2>&1; then
+  python "$ROOT/tools/git_sync.py" push --auto
+elif command -v py >/dev/null 2>&1; then
+  py -3 "$ROOT/tools/git_sync.py" push --auto
+fi
+
+exit 0

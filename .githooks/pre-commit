@@ -1,0 +1,25 @@
+#!/bin/sh
+# 提交前 —— 只看一件事：远端有没有别人的新提交。
+#
+# 为什么放在这里：git 没有"我要开始写代码了"这个事件，但"我要提交了"
+# 是必然发生的，而且此刻你最需要知道"有人动过同一批文件"。
+#
+# 原则：**只提醒，不阻止**。
+#   落后不是错误（你可能就是想先本地提交完再合并），所以永远 exit 0。
+#   网络不通、没装 python、脚本丢了 —— 一律放行。
+#   一个检查不该把提交卡死。
+
+[ -n "$GIT_SYNC_SKIP" ] && exit 0
+
+ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+[ -f "$ROOT/tools/git_sync.py" ] || exit 0
+
+if command -v python3 >/dev/null 2>&1; then
+  python3 "$ROOT/tools/git_sync.py" check --quiet 2>/dev/null
+elif command -v python >/dev/null 2>&1; then
+  python "$ROOT/tools/git_sync.py" check --quiet 2>/dev/null
+elif command -v py >/dev/null 2>&1; then
+  py -3 "$ROOT/tools/git_sync.py" check --quiet 2>/dev/null
+fi
+
+exit 0
