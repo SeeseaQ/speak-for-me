@@ -291,8 +291,14 @@ def cmd_push(args) -> int:
 
     remote = remote_of(up)
 
-    # 推之前先看远端有没有往前走 —— 有就说明该先合并，硬推只会被拒
-    git(["fetch", remote, "--quiet"], timeout=45)
+    # 推之前先确认远端状态。**fetch 失败不能当成"我是最新的"** ——
+    # 那正是最危险的状态：你以为推上去的是最新，其实远端已经往前走了。
+    fp = git(["fetch", remote, "--quiet"], timeout=45)
+    if fp.returncode != 0:
+        say(f"{STOP} {tag}无法确认远端状态（fetch 失败），本次不推。")
+        say("     → 断网或认证问题。网络恢复后重新提交，或手动 git push。")
+        return 3
+
     lr = g(["rev-list", "--left-right", "--count", f"{up}...HEAD"])
     if lr:
         behind = int(lr.split()[0])
@@ -324,11 +330,17 @@ def cmd_push(args) -> int:
 
     p = git(["push", remote, f"HEAD:{branch}"], timeout=300)
     if p.returncode != 0:
-        err = (p.stderr or p.stdout).strip().splitlines()
+        blob = (p.stderr or "") + (p.stdout or "")
+        err = blob.strip().splitlines()
         say(f"{STOP} {tag}推送失败：{err[-1] if err else '未知原因'}")
+        low = blob.lower()
+        if "non-fast-forward" in low or "rejected" in low or "fetch first" in low:
+            say("     → 远端有你没有的历史（常见于 amend / rebase 之后）。")
+            say("       没改写历史：python tools/git_sync.py check --pull")
+            say(f"       确实改写过了：git push --force-with-lease {remote} {branch}")
         return 3
 
-    say(f"{OK} {tag}已推送到 {up}")
+    say(f"{OK} {tag}已推送到 {up}（{g(['rev-parse', '--short', 'HEAD'])}）")
     return 0
 
 
