@@ -110,7 +110,55 @@ speak-for-me/
 
 ## 三、跑起来（真机调试）
 
-### 3.1 先决条件（★ 本机已经全部就绪，已实测）
+> 🔰 **如果你是队友、第一次拿到这个仓库** —— 直接跳到 **3.0**，不用看 3.1 的「本机」状态表。
+
+### 3.0 ★ 队友上手指南（clone 之后照做）
+
+```bash
+git clone https://github.com/netdragon-beep/speak-for-me.git
+cd speak-for-me
+```
+
+**你至少要装两样**（Android Studio 可选）：
+
+| 装什么 | 怎么装 | 装完要做什么 |
+|---|---|---|
+| **JDK 21** | 微软 OpenJDK 免安装 zip，或任何 JDK 17+ | 记住路径，构建时用 |
+| **Android SDK** | 装到任意盘。至少要 `platform-tools` + `build-tools` + `platforms;android-34` | **在项目根目录新建 `local.properties`**，写一行 `sdk.dir=<你的SDK路径>` |
+
+`local.properties` **不在仓库里**（机器相关，已 gitignore）—— 你必须自己建。用正斜杠：
+
+```properties
+# 举例：SDK 装在 D:/Android/Sdk
+sdk.dir=D:/Android/Sdk
+```
+
+然后构建：
+
+```bash
+export JAVA_HOME="<你的JDK路径>"
+./gradlew assembleDebug          # APK 在 app/build/outputs/apk/debug/
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+> 🔴 **中文路径会炸**：Gradle 在 Windows 上遇中文路径常报看不懂的构建失败。
+> 本工程目录一直是全英文（`speak-for-me`），**clone 时也请落到全英文路径**。
+
+**API Key 不用你操心** —— 什么都不填 App 也能完整跑（方言包内置）。
+需要跑云端脚本（`tools/probe_*.py`）时，跟队长要一行 env，写进项目**外面**的
+`../_secrets/bailian.env`（格式见 `tools/local_secrets.py` 文件头）。**不要把 Key 放进仓库。**
+
+**你要改什么，先读这个**：
+
+| 你想改 | 先读 | 说明 |
+|---|---|---|
+| **界面 / 好看 / 好用** | `HANDOFF_UI.md` | ★ 475 行完整交接文档，不用看别的就能开工。**但第 4 节「硬约束」不能推翻** —— 那些「丑」是按目标用户身体状况换来的 |
+| 收敛逻辑 / 题库 | `EXPERIMENTS.md` | 消融实验数据在里面，改之前先看哪些是被测过的 |
+| 护理 / 用药线 | `EXPERIMENTS.md` §9 / §10 | 含真机验证步骤与诚实边界 |
+
+**改完交给队长验** —— 他跑 `tools/verify_care.py`（真机 11 步）过一遍再进 `main`。
+
+### 3.1 先决条件（★ 队长本机状态：已全部就绪，队友见 3.0）
 
 | 需要什么 | 本机状态 |
 |---|---|
