@@ -1,0 +1,27 @@
+# 换行符与二进制处理 —— Windows / macOS / Linux 混着开发时的必配项。
+#
+# 为什么需要这一份：
+#   本机 core.autocrlf=true，checkout 时会把 LF 换成 CRLF。对 shell 脚本这是致命的
+#   —— CRLF 的 .githooks/* 在 sh 下会报 `bad interpreter: /bin/sh^M`，
+#   而且**看起来像 hook 根本没装成功**，能排查很久才发现是换行符。
+#   仓库里又同时有 .bat（要 CRLF）和 423 个 mp3（绝不能被当文本改写），
+#   所以不能靠一个全局设置，必须逐类声明。
+
+# 默认：仓库内与 checkout 出来都统一 LF
+* text=auto eol=lf
+
+# Windows 批处理要 CRLF
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# 二进制：显式声明，免得 eol 规则碰它们（语音包是产品的一部分，改坏一个字节就播不了）
+*.mp3      binary
+*.wav      binary
+*.ogg      binary
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.jar      binary
+*.apk      binary
+*.keystore binary
+*.jks      binary
