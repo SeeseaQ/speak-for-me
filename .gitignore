@@ -1,0 +1,52 @@
+# ===== Android / Gradle 构建产物 =====
+*.iml
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+release/
+
+# ===== 本机私有配置（机器相关，别人 clone 后要自己写） =====
+# local.properties 里是 sdk.dir=...，每个人 SDK 装在哪不一样，
+# 队友 clone 后自己新建一份即可（README §3.1 有写）。
+local.properties
+.idea/
+.DS_Store
+Thumbs.db
+
+# ===== 密钥：绝不进入版本库，也绝不进入提交用的 ZIP =====
+# 真正的 Key 放在项目目录之外：F:/hackathon/_secrets/bailian.env
+# 下面几条是"万一有人图省事放在项目里"的兜底。
+.env
+*.env
+*.key
+*.keystore
+*.jks
+secrets/
+secrets.properties
+
+# ===== 🔴 本仓刻意排除：体积大 / 含设备取证数据 =====
+# _backup/  改 UI 前的人工快照（13M），git 本身就是版本控制，旧快照不需要进历史
+#            真要留档：单独打包发队友，或切一个 tag
+# dist/     发行包（46M APK + ZIP），属构建产物，走 GitHub Release 或网盘
+# _shots/   真机截图 + 从设备拉回来的 care_log.jsonl（8M）
+#            ⚠️ 里面混了**真实设备取证数据**（时间戳、老人称呼、护理记录），
+#            这类东西不进公开仓库；而且截图会过时，不如脚本重跑（tools/verify_care.py）
+_backup/
+dist/
+_shots/
+
+# Python 字节码（tools/ 下几个验证脚本跑起来就会有）
+__pycache__/
+*.pyc
+*.pyo
+
+# 测试脚本产生的中转文件
+*.tmp
+_d.xml
+_pin.xml

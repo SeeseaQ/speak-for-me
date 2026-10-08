@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 格子里的「点了会出声」提示。颜色由代码 setColorFilter 改（选中时跟着变亮）。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp"
+    android:height="32dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <path
+        android:fillColor="@color/text_dim"
+        android:pathData="M6,3.5 L15,10 L6,16.5 Z" />
+</vector>

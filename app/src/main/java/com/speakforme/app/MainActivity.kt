@@ -1,0 +1,746 @@
+package com.speakforme.app
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import com.speakforme.app.audio.Speaker
+import com.speakforme.app.audio.VoiceAnswer
+import com.speakforme.app.audio.WavRecorder
+import com.speakforme.app.care.CareNotifier
+import com.speakforme.app.care.CareStore
+import com.speakforme.app.cloud.Bailian
+import com.speakforme.app.cloud.Refiner
+import com.speakforme.app.core.Answer
+import com.speakforme.app.core.AnswerJudge
+import com.speakforme.app.core.CareEvent
+import com.speakforme.app.core.CarePlan
+import com.speakforme.app.core.ConvergenceEngine
+import com.speakforme.app.core.Need
+import com.speakforme.app.core.Question
+import com.speakforme.app.core.QuestionBank
+import com.speakforme.app.core.Report
+import com.speakforme.app.core.Turn
+import com.speakforme.app.databinding.ActivityMainBinding
+import com.speakforme.app.service.BedsideService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * 床边端主界面 —— 产品本体。
+ *
+ * 交互设计目标是**两条回答通道并列，哪条方便用哪条**：
+ *   ① **应一声** —— 脑卒中后失语的人多数仍能发出「嗯」这类非言语声音，见 [VoiceAnswer]
+ *   ② **按屏幕上的三个大键** —— 手还能动的人走这条，它同时是没网 / 没 Key / 识别失败时的底线通道
+ *   两条**同时在跑**，谁先到算谁的；按键永远优先，也永远关不掉（见 [InputMode]）。
+ *   ⚠️ 「点头 / 摇头」这条视觉通道**还没做**，见 README 第九节。
+ *
+ * 三条从护理常识来的硬约束，写死在流程里：
+ *   ① **不催**。到点只把提示文字软下来（「不着急，我等着…」），不响铃、不重播、不倒计时。
+ *   ② **沉默 ≠ 否认**。超时记成 UNKNOWN，不更新信念；「没听清」也不算一次问答。
+ *   ③ **不许诊断**。结论只说「他想做什么」，云端润色和兜底提示都被提示词约束过（见 Refiner）。
+ */
+class MainActivity : AppCompatActivity() {
+
+    companion object {
+        /** 常驻服务用它判断界面在不在前台。 */
+        @Volatile
+        var isVisible: Boolean = false
+
+        private const val REQ_PERMS = 1001
+        private const val UTT_HINT = "hint"
+
+        /** 「设置」要按住多久才进。系统默认长按只有 0.5 秒，老人手搭在屏幕上就可能触发。 */
+        private const val SETTINGS_HOLD_MS = 2000L
+    }
+
+    private enum class Phase { ASKING, RESULT }
+
+    private lateinit var b: ActivityMainBinding
+    private lateinit var speaker: Speaker
+    private lateinit var voice: VoiceAnswer
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private var engine = ConvergenceEngine()
+    private var current: Question? = null
+    private var phase = Phase.ASKING
+
+    /** 每次状态切换都 +1。所有延迟回调都拿它比对，过期的一律不执行。 */
+    private var epoch = 0
+
+    private var startedAt = 0L
+    private var resultSentence = ""
+    private var resultAudio: File? = null
+
+    /** 结论页当前显示的需求。「这个不对」要拿它去排除；兜底页（叫人来看看）时为 null。 */
+    private var resultNeedId: String? = null
+
+    /**
+     * 这一轮结论带出的**护理动作提示**（见 [CarePlan.linkFor]）。
+     *
+     * ⚠️ 只写进结论页的**详情区**（家属可展开、默认收起），**不进病人能看到的主区域** ——
+     *    病人屏只放问句，这是整个设计里最不能破的一条。见 [CarePlan] 的文件头。
+     */
+    private var careNote: String = ""
+
+    /** 上一问听到的原话（语音应答用）。显示在提示行里，让护工一眼看出识别对不对。 */
+    private var lastHeard: String? = null
+
+    private var recorder: WavRecorder? = null
+    private var askedPerms = false
+
+    /** 上次申请权限时的输入档位。档位变了（比如从「只用按键」改成两条通道）要重新问一次麦克风。 */
+    private var askedPermsFor: InputMode? = null
+    private var lockedByUs = false
+    private var unlockedByUser = false
+
+    /** 本次进程里会话开没开过。用来区分「首次引导回来」和「中途改方言回来」两种情形。 */
+    private var sessionStarted = false
+
+    /** 刚从方言选择页回来、且会话已经在跑 —— 见 [onResume]。 */
+    private var replayAfterPick = false
+
+    /**
+     * 方言选择页的返回。
+     *
+     * ⚠️ **「确认」和「按返回键退出」走的是同一条路**：那一页在 `onPause` 里
+     *    已经把当前高亮项存好了（默认普通话），所以这里不用看结果码，
+     *    一律当作「已经定下来了」处理 —— 不会出现「选了但没生效」。
+     */
+    private val pickDialect = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        refreshDialectBar()
+        if (!sessionStarted) {
+            // 首次引导：这一趟回来才真正开场。
+            // （onCreate 里刻意**没有**提前 startSession —— 否则老人会在选择页背后
+            //   先听到一句普通话，跟他刚选的方言对不上。）
+            sessionStarted = true
+            startSession()
+            if (Config.lockTask) b.root.post { tryLockTask() }
+        } else {
+            replayAfterPick = true
+        }
+    }
+
+    // ================================================================= 生命周期
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        b = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(b.root)
+
+        // 床边设备整夜开着，不能息屏
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        speaker = Speaker(this)
+        voice = VoiceAnswer(this)
+        bindClicks()
+        BedsideService.start(this)
+
+        // ★ 第一次装好打开：先让他把「这台设备讲哪种话」定下来，再开第一问。
+        //   为什么非要先问不可：不问的话老人听到的是默认普通话，
+        //   而他说了一辈子的那种话一句都没响过 —— 这个产品最核心的那件事就没发生。
+        //   已经定过的（**包含「我就要普通话」这种明确选择**）直接开场，不再打扰。
+        if (Config.dialectChosen) {
+            sessionStarted = true
+            startSession()
+            // 屏幕固定放在开场之后：引导阶段先别锁，免得他卡在选择页上出不去
+            if (Config.lockTask) b.root.post { tryLockTask() }
+        } else {
+            b.root.post { openDialectPicker(onboarding = true) }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        isVisible = true
+        speaker.refreshParams()
+        refreshDialectBar()
+        // 从设置页回来时参数可能改了，重播一次当前问题以生效
+        if (phase == Phase.ASKING) current?.let { b.tvQuestion.text = it.text }
+        // 刚在方言选择页换了一种话：把当前这一问用新声音重念一遍。
+        // 不重念的话，改完回来「没反应」，人会以为没改成 —— 下一问才生效就太晚了。
+        if (replayAfterPick) {
+            replayAfterPick = false
+            repeatQuestion()
+        }
+        requestMissingPermissions()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        isVisible = false
+        // 界面不可见就别听了 —— 床边设备可能被家属拿起来，不该在没人看着时开着麦克风
+        voice.cancel()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        speaker.shutdown()
+        voice.cancel()
+        recorder?.stop()
+        scope.cancel()
+    }
+
+    // ================================================================= 界面
+
+    private fun bindClicks() {
+        b.btnYes.setOnClickListener { onAnswer(Answer.YES) }
+        b.btnNo.setOnClickListener { onAnswer(Answer.NO) }
+        b.btnRepeat.setOnClickListener { repeatQuestion() }
+        b.btnSaid.setOnClickListener { onSaidTapped() }
+        b.btnSend.setOnClickListener { shareResult() }
+        b.btnAgain.setOnClickListener { startSession() }
+        b.btnWrong.setOnClickListener { rejectResult() }
+        b.btnDetail.setOnClickListener { setDetailShown(b.detailScroll.visibility != View.VISIBLE) }
+        bindSettingsHold()
+        // 「这台设备讲的是什么话」——常驻入口。
+        // 病人在提问时确实可能误触到它；但代价只是弹出一个选择页（有「返回，不改了」），
+        // 而「入口藏在设置页里」的代价是家属每次都要翻两层菜单、老人永远找不到。
+        // 两害相权，选看得见。
+        b.tvDialectBar.setOnClickListener { openDialectPicker(onboarding = false) }
+        // 防误触：界面被屏幕固定锁住时，长按标题才能出去
+        b.tvHeader.setOnLongClickListener {
+            unlockedByUser = true
+            try {
+                stopLockTask()
+            } catch (_: Throwable) {
+            }
+            toast("已解锁。长按后可以进设置或退出。")
+            true
+        }
+        b.tvResultIcon.setOnLongClickListener {
+            shareResult()
+            true
+        }
+    }
+
+    private fun startSession() {
+        epoch++
+        engine = ConvergenceEngine()
+        current = null
+        resultSentence = ""
+        resultAudio = null
+        resultNeedId = null
+        lastHeard = null
+        careNote = ""
+        voice.cancel()
+        phase = Phase.ASKING
+        startedAt = System.currentTimeMillis()
+        b.resultGroup.visibility = View.GONE
+        b.askGroup.visibility = View.VISIBLE
+        // 「他刚说了一句」属于语音通道。配置成只用按键时，它只会变成误触源，直接收起来。
+        b.btnSaid.visibility = if (Config.inputMode.usesVoice) View.VISIBLE else View.GONE
+        b.btnSaid.text = getString(R.string.btn_said)
+        step()
+    }
+
+    private fun step() {
+        when (val t = engine.next()) {
+            is Turn.Ask -> showQuestion(t)
+            is Turn.Done -> {
+                resultNeedId = t.need.id
+                onNeedConcluded(t.need, t.confidence)
+                showResult(t.need.spoken, t.need.asReport(Config.elderName), t.confidence, t.asked)
+            }
+            is Turn.Fallback -> {
+                onCouldNotAsk(t.reason)
+                showFallback(t)
+            }
+        }
+    }
+
+    /**
+     * ★ 病人说出一件事之后，顺手做两件后续动作。
+     *
+     * 这是「护理信息」那条线挂进主流程的**唯一入口** —— 挂在这里是因为
+     * [Turn.Done] 是这个产品里"他成功表达了一件事"的唯一出口，多挂几个地方必然漏。
+     *
+     * 两件事：
+     *   ① **记一笔**（本地文件，不联网、不要权限、不需要账号）
+     *   ② 如果这件事对应一个护理动作，把提示写进家属区 + 推一条系统通知
+     *      （翻身、查皮肤、看误吸……依据见 [CarePlan.links]）
+     *
+     * ⚠️ 都不能占病人屏。通知走通知栏，提示走结论页的详情区（默认收起）。
+     */
+    private fun onNeedConcluded(need: Need, confidence: Double) {
+        val link = CarePlan.linkFor(need.id)
+        careNote = link?.note ?: ""
+        CareStore.append(
+            this,
+            CareEvent(
+                ts = System.currentTimeMillis(),
+                kind = CareEvent.KIND_NEED,
+                ref = need.id,
+                title = need.label,
+                detail = careNote
+            )
+        )
+        // 通知里带上把握度：他答得含糊的时候，家属看到的就是"可能"，不是"就是"
+        if (link != null) {
+            val note = if (confidence < 0.5) "（不太确定）$careNote" else careNote
+            CareNotifier.notifyLink(this, need.label, note, link.urgent)
+        }
+    }
+
+    /** 没问出来 —— 也要留痕：这件事发生过，而且需要有人过去看。 */
+    private fun onCouldNotAsk(reason: String) {
+        careNote = "没问出来（$reason）—— 直接过去看一眼，别猜。"
+        CareStore.append(
+            this,
+            CareEvent(
+                ts = System.currentTimeMillis(),
+                kind = CareEvent.KIND_ALERT,
+                ref = "fallback",
+                title = "没问出来",
+                detail = careNote
+            )
+        )
+    }
+
+    /**
+     * 把护理提示接在详情文案后面。
+     *
+     * 详情会被重建两次（本地一次、云端润色回来一次），所以合并写成函数 ——
+     * 两处各拼一遍，迟早有一处忘记加。
+     */
+    private fun withCareNote(text: String): String =
+        if (careNote.isBlank()) text else text + "\n\n顺手做\n" + careNote
+
+    private fun showQuestion(t: Turn.Ask) {
+        val q = t.question
+        current = q
+        phase = Phase.ASKING
+        b.resultGroup.visibility = View.GONE
+        b.askGroup.visibility = View.VISIBLE
+
+        b.tvIcon.text = q.group
+        b.tvQuestion.text = q.text
+        // 「第 N 问 · 已排除 M 种可能」不再显示在老人面前 —— 他看不懂，也是一种催促。
+        // 问了几问、怎么答的，结论页的详情里都有（Report.build）。
+
+        val e = ++epoch
+        b.tvHint.text = hintText()
+        speaker.speak(q.text) {
+            if (e == epoch && phase == Phase.ASKING) armWaiters(e, q)
+        }
+    }
+
+    /**
+     * 两级等待。都不是"催"：
+     *   第一级只是把提示文字软下来；
+     *   第二级才认定这次没答上来，且**不更新信念**（沉默不等于否认）。
+     *
+     * 同时开一条「听他应一声」的通道（[VoiceAnswer]）。它和下面的超时是并行的两条路，
+     * 谁先到算谁的：语音判出来了就立刻作答，一直没动静就等超时。
+     * 作答 / 换页 / 录手动语音时都会被 cancel —— 见 onAnswer、startSession、onSaidTapped。
+     */
+    private fun armWaiters(e: Int, q: Question) {
+        b.tvHint.text = hintText()
+
+        voice.listen { j -> if (e == epoch) onVoiceJudged(j) }
+
+        b.tvHint.postDelayed({
+            if (e != epoch || phase != Phase.ASKING) return@postDelayed
+            b.tvHint.text = getString(R.string.waiting_soft)
+        }, Config.waitSeconds * 1000L)
+
+        b.tvHint.postDelayed({
+            if (e != epoch || phase != Phase.ASKING) return@postDelayed
+            engine.answer(q, Answer.UNKNOWN)
+            step()
+        }, maxOf(45_000L, Config.waitSeconds * 6000L))
+    }
+
+    private fun onAnswer(a: Answer) {
+        val q = current ?: return
+        if (phase != Phase.ASKING) return
+        voice.cancel() // 已经有人作答了，别再听
+        epoch++ // 让所有等待回调失效
+        engine.answer(q, a)
+        step()
+    }
+
+    /**
+     * 老人应了一声，判定结果回来了（[AnswerJudge]）。
+     *
+     * 两种走法：
+     *   · 是 / 不是 → 当作一次正常作答，**和按按钮完全同一条路径**（走 onAnswer）
+     *   · 再说一遍   → 自动重播，且不消耗一次问答（引擎里 REPEAT 不更新信念）
+     * 至于"说了别的话"，根本不会走到这里 —— VoiceAnswer 已经丢掉了。
+     */
+    private fun onVoiceJudged(j: AnswerJudge.Judgement) {
+        if (phase != Phase.ASKING || current == null) return
+        lastHeard = j.heard
+
+        if (j.answer == Answer.REPEAT) {
+            b.tvHint.text = "他说「${j.heard}」，再说一遍"
+            repeatQuestion()
+            return
+        }
+
+        // 只有一声应答音时（嗯 / 哦）如实标出来：让护工知道这次偏"猜"，好复核。
+        b.tvHint.text = if (j.confident) {
+            "听到「${j.heard}」"
+        } else {
+            "听到一声「${j.heard}」，按「是」来"
+        }
+        onAnswer(j.answer)
+    }
+
+    /**
+     * 提示行。把上一问听到的原话带上，护工一眼能看出识别对不对。
+     *
+     * ★ 只提示**现在真的走得通**的那条路：配置成只用按键、或者没填 Key（识别要上云）时，
+     *   就别再说「应一声」了 —— 老人对着一条没反应的路使劲，比不提示更糟。
+     */
+    private fun hintText(): String {
+        val base = if (Config.voiceUsable) getString(R.string.hint_answers)
+                   else getString(R.string.hint_touch_only)
+        return lastHeard?.let { "听到「$it」 · $base" } ?: base
+    }
+
+    private fun repeatQuestion() {
+        val q = current ?: return
+        if (phase != Phase.ASKING) return
+        val e = ++epoch
+        b.tvHint.text = hintText()
+        speaker.speak(q.text) {
+            if (e == epoch && phase == Phase.ASKING) armWaiters(e, q)
+        }
+    }
+
+    private fun showResult(spoken: String, report: String, confidence: Double, asked: Int) {
+        phase = Phase.RESULT
+        val e = ++epoch
+        val seconds = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
+
+        showResultPage(canReject = true)
+        b.tvResultIcon.text = "✓"
+        // 大字给老人确认用的是**第一人称**（他说得出口的话）
+        b.tvResult.text = spoken
+        resultSentence = report
+        b.tvResultDetail.text = withCareNote(
+            Report.build(
+                conclusion = spoken + if (confidence < 0.5) "（不太确定）" else "",
+                confidence = confidence,
+                asked = asked,
+                seconds = seconds,
+                trace = engine.trajectory
+            )
+        )
+
+        // 念给他听：先用本地缓存 / 系统 TTS 顶上，别让老人等网络
+        speaker.speak(spoken)
+
+        if (!Config.cloudEnabled) return
+        scope.launch {
+            val dialog = Report.dialog(engine.trajectory)
+            val polished = withContext(Dispatchers.IO) { Refiner.polish(report, confidence, dialog) }
+            if (e != epoch) return@launch
+            if (polished != null) resultSentence = polished
+
+            b.tvResultDetail.text = withCareNote(
+                Report.build(
+                    conclusion = spoken + if (confidence < 0.5) "（不太确定）" else "",
+                    confidence = confidence,
+                    asked = asked,
+                    seconds = seconds,
+                    trace = engine.trajectory,
+                    polished = resultSentence,
+                    note = if (polished == null) "（云端润色没成功，这句是本地模板生成的）" else null
+                )
+            )
+
+            // 顺手把要发出去的那句合成本地语音，这样断网也能重播
+            val bytes = withContext(Dispatchers.IO) { Bailian.tts(resultSentence) }
+            if (e == epoch && bytes != null) {
+                resultAudio = com.speakforme.app.audio.AudioCache.put(this@MainActivity, resultSentence, bytes)
+            }
+        }
+    }
+
+    private fun showFallback(t: Turn.Fallback) {
+        phase = Phase.RESULT
+        val e = ++epoch
+        val seconds = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
+
+        resultNeedId = null
+        showResultPage(canReject = false)
+        b.tvResultIcon.text = "？"
+        b.tvResult.text = getString(R.string.fallback_note)
+        resultSentence = "老人这边说不清楚，麻烦过去看一眼。"
+        b.tvResultDetail.text = withCareNote(
+            Report.build(
+                conclusion = "没能问出来（${t.reason}）",
+                confidence = t.confidence,
+                asked = t.asked,
+                seconds = seconds,
+                trace = engine.trajectory
+            )
+        )
+
+        speaker.speak(QuestionBank.FALLBACK_SPOKEN)
+
+        if (!Config.cloudEnabled) {
+            b.tvResultDetail.append("\n\n（没配 API Key，没法让云端给观察提示）")
+            return
+        }
+        scope.launch {
+            val tip = withContext(Dispatchers.IO) {
+                Refiner.triage(Report.dialog(engine.trajectory), seconds)
+            }
+            if (e != epoch) return@launch
+            b.tvResultDetail.text = withCareNote(
+                Report.build(
+                    conclusion = "没能问出来（${t.reason}）",
+                    confidence = t.confidence,
+                    asked = t.asked,
+                    seconds = seconds,
+                    trace = engine.trajectory,
+                    note = tip ?: "（云端观察提示没成功。请直接过去看一眼。）"
+                )
+            )
+        }
+    }
+
+    /**
+     * 切到结论页。详情默认收起（给家人看的那一大段字不该占老人面前最大的面积）。
+     * [canReject] = 有具体结论可否定时才显示「这个不对」；「叫人来看看」那页没有可否定的东西。
+     */
+    private fun showResultPage(canReject: Boolean) {
+        b.askGroup.visibility = View.GONE
+        b.resultGroup.visibility = View.VISIBLE
+        setDetailShown(false)
+        b.btnWrong.visibility = if (canReject) View.VISIBLE else View.GONE
+        val who = Config.childName.ifBlank { getString(R.string.btn_send_default) }
+        b.btnSend.text = getString(R.string.btn_send_fmt, who)
+    }
+
+    private fun setDetailShown(shown: Boolean) {
+        b.detailScroll.visibility = if (shown) View.VISIBLE else View.GONE
+        b.btnDetail.setText(if (shown) R.string.btn_detail_hide else R.string.btn_detail_show)
+    }
+
+    /**
+     * 「这个不对」：排除这个结论，**接着问**（前面的回答都还算数），而不是从头再来。
+     * 引擎会先把下一个候选问出来确认，不会连着猜两次（见 ConvergenceEngine.reject）。
+     */
+    private fun rejectResult() {
+        val id = resultNeedId ?: return
+        if (phase != Phase.RESULT) return
+        resultNeedId = null
+        resultSentence = ""
+        resultAudio = null
+        engine.reject(id)
+        step()
+    }
+
+    // ================================================================= 「他刚说了一句」
+
+    private fun onSaidTapped() {
+        // 手动录音和自动听应答会抢麦克风，先让自动那条让开
+        voice.cancel()
+        val rec = recorder
+        if (rec == null || !rec.isRecording) {
+            if (!hasMic()) {
+                requestMissingPermissions(true)
+                toast("要先允许录音权限")
+                return
+            }
+            val f = File(cacheDir, "said.wav")
+            val r = WavRecorder(f)
+            if (!r.start()) {
+                toast("麦克风起不来，换个设备或检查是否被别的应用占用")
+                return
+            }
+            recorder = r
+            b.btnSaid.text = "在听…  再点一下结束"
+            return
+        }
+
+        // 第二次点：收工
+        recorder = null
+        b.btnSaid.text = "正在认…"
+        val file = rec.stop()
+        if (file == null) {
+            b.btnSaid.text = getString(R.string.btn_said)
+            toast("没听到声音")
+            return
+        }
+        if (!Config.cloudEnabled) {
+            b.btnSaid.text = getString(R.string.btn_said)
+            toast("方言识别要联网（现在是纯本地模式）")
+            return
+        }
+
+        scope.launch {
+            val text = withContext(Dispatchers.IO) {
+                try {
+                    Bailian.asr(file.readBytes())
+                } catch (_: Throwable) {
+                    null
+                }
+            }
+            b.btnSaid.text = getString(R.string.btn_said)
+            if (text.isNullOrBlank()) {
+                toast("没听清")
+                return@launch
+            }
+            val hits = QuestionBank.matchBySpeech(text)
+            if (hits.isEmpty()) {
+                toast("听到「$text」，但没对上任何一个需求")
+                return@launch
+            }
+            engine.boost(hits.map { it.id })
+            toast("听到「$text」→ 往「${hits.first().label}」问")
+            if (phase == Phase.ASKING) step() else startSession()
+        }
+    }
+
+    // ================================================================= 送达
+
+    /**
+     * 把结论发出去。
+     *
+     * ⚠️ 一个必须说清楚的现实限制：**第三方应用不能直接往微信里发"语音条"**，
+     *    微信没有开放这个接口。所以这里发的是「文字 + 语音文件」。
+     *    文案里如果写成"发一条微信语音"，严格说是过度承诺 —— 见 README 的口径提醒。
+     */
+    private fun shareResult() {
+        val text = resultSentence.ifBlank { "老人这边有点事要说，麻烦看一下。" }
+        val send = Intent(Intent.ACTION_SEND)
+        val audio = resultAudio
+        try {
+            if (audio != null && audio.exists()) {
+                val uri = FileProvider.getUriForFile(this, "$packageName.files", audio)
+                send.type = "audio/*"
+                send.putExtra(Intent.EXTRA_STREAM, uri)
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } else {
+                send.type = "text/plain"
+            }
+            send.putExtra(Intent.EXTRA_TEXT, text)
+            send.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.app_name))
+            startActivity(Intent.createChooser(send, "发给谁"))
+        } catch (t: Throwable) {
+            toast("没有可用的分享目标，先复制这句话：$text")
+        }
+    }
+
+    // ================================================================= 杂项
+
+    private fun openSettings() {
+        startActivity(Intent(this, SettingsActivity::class.java))
+    }
+
+    /**
+     * 「设置」要**按住 2 秒**才进。
+     *
+     * 它是给家属的，对老人是误触区：点进去是一屏他看不懂、也不知道怎么退出的表单。
+     * 删掉不行（家属要用），所以改成「随手碰一下不算数」。轻点只弹一行字告诉家属怎么进。
+     * （系统 setOnLongClickListener 只有约 0.5 秒、不能调，所以自己数时间；松手时照样 performClick。）
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun bindSettingsHold() {
+        var entered = false
+        val enter = Runnable {
+            entered = true
+            openSettings()
+        }
+        b.btnSettings.setOnTouchListener { v, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    entered = false
+                    v.isPressed = true
+                    v.postDelayed(enter, SETTINGS_HOLD_MS)
+                }
+                MotionEvent.ACTION_UP -> {
+                    v.isPressed = false
+                    v.removeCallbacks(enter)
+                    // 没按够 2 秒就松手：告诉家属怎么进
+                    if (!entered) toast(getString(R.string.settings_hold_hint))
+                    v.performClick()
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    v.isPressed = false
+                    v.removeCallbacks(enter)
+                }
+            }
+            true
+        }
+    }
+
+    /** 打开方言选择页。[onboarding] 见 [DialectPickerActivity.intent]。 */
+    private fun openDialectPicker(onboarding: Boolean) {
+        pickDialect.launch(DialectPickerActivity.intent(this, onboarding))
+    }
+
+    /**
+     * 刷新顶部那行「这台设备讲的是：四川话」。
+     *
+     * 放在 [onResume] 而不是只在 onCreate 刷一次：家属从选择页或设置页回来，
+     * 这一行必须**立刻**反映真实状态 —— 它既是状态显示又是可点的入口，
+     * 显示错了比不显示更糟（会让人以为方言没生效）。
+     */
+    private fun refreshDialectBar() {
+        val name = Config.dialect.ifBlank { getString(R.string.dialect_plain) }
+        b.tvDialectBar.text = getString(R.string.dialect_bar_fmt, Config.dialectDisplay(name))
+    }
+
+    private fun tryLockTask() {
+        if (unlockedByUser) return
+        try {
+            startLockTask()
+            lockedByUs = true
+        } catch (_: Throwable) {
+            // 有些 ROM 要先在系统设置里打开「屏幕固定」，失败不影响使用
+        }
+    }
+
+    private fun hasMic(): Boolean = ContextCompat.checkSelfPermission(
+        this, Manifest.permission.RECORD_AUDIO
+    ) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestMissingPermissions(force: Boolean = false) {
+        // 档位变了就再问一次：用户刚在设置里给这台设备开了语音通道，权限得跟上
+        if (askedPerms && !force && askedPermsFor == Config.inputMode) return
+        askedPerms = true
+        askedPermsFor = Config.inputMode
+        val want = ArrayList<String>()
+        // ★ 只用按键的档位不申请麦克风 —— 给说不出话的人装，却弹一个录音权限，是错的
+        if (Config.inputMode.usesVoice && !hasMic()) want.add(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val notify = "android.permission.POST_NOTIFICATIONS"
+            if (ContextCompat.checkSelfPermission(this, notify) != PackageManager.PERMISSION_GRANTED) {
+                want.add(notify)
+            }
+        }
+        if (want.isEmpty()) return
+        try {
+            ActivityCompat.requestPermissions(this, want.toTypedArray(), REQ_PERMS)
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun toast(msg: String) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    }
+}

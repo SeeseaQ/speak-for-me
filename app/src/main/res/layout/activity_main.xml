@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ★ 患者侧界面（床边那台手机就显示这一页）
+
+  设计约束来自用户的真实条件，不是审美：
+    · 农村残疾人文盲率 43.29% ⇒ 不能靠读字，必须有语音同步播报，屏幕只是辅助
+    · 卒中后常伴偏瘫、视野缺损 ⇒ 按钮做大、间距拉大、单手也能按到
+    · 失语症患者的反应时间显著变长 ⇒ 界面不催、不闪、不倒计时
+    · 夜里整宿开着 ⇒ 深色底
+
+  竖向空间怎么分（2026-10-08 改）：
+    中间问句区 weight=1，三键 weight=0.55 —— 两者按比例分剩余高度，不再是固定 150dp。
+    · 720p 小屏（360×640dp）：三键约 155dp，问句区约 280dp，不挤
+    · 大屏（如 1280×2800）：三键约 220dp，问句区不会再空出一大片
+    · 给家属的东西（设置、方言条、他刚说了一句）都压到细条，加起来不到 150dp
+
+  ★ 2026-10-08 结构修正：**页头提到两页之外，改为共享**
+    原先顶栏（长按标题解锁屏幕固定 / 长按「设置」2 秒进设置）和方言条都长在 askGroup 里，
+    而结论页会把整个 askGroup 设成 GONE（MainActivity.showResultPage）
+    ⇒ 家人在结论页既进不了设置、也换不了方言，**更解不开屏幕固定，人被锁死在一个界面上**。
+    现在 root 是 LinearLayout：页头（wrap_content，高度自适应）在上面，
+    下面一个 FrameLayout 装提问页 / 结论页。
+    页头必须两页共享，因为「解开屏幕固定」恰恰是结论页最需要的能力。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical">
+
+    <!--
+      ==================== 共享页头（提问页 / 结论页都有） ====================
+      三个入口全是给家属的，所以都是暗色小字 / 细条：
+        · tvHeader    —— 长按解锁屏幕固定（孩子把手机固定住之后，家属得能解开）
+        · btnSettings —— 长按 2 秒进设置（长按是为了防病人误触）
+        · tvDialectBar—— 点一下换方言
+
+      ★ 不要把它挪回任何一页里面：`MainActivity.showResultPage` 那条
+        `askGroup.visibility = GONE` 会把它一起藏掉。
+    -->
+    <LinearLayout
+        android:id="@+id/pageHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:paddingTop="16dp">
+
+        <!-- 顶栏：左标题（长按解锁屏幕固定），右「设置」（长按 2 秒进入）。都是给家属的，所以都是暗色小字 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvHeader"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:paddingBottom="10dp"
+                android:paddingTop="10dp"
+                android:text="@string/app_name"
+                android:textColor="@color/text_faint"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/btnSettings"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_ghost"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:text="@string/btn_settings"
+                android:textColor="@color/text_dim"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <!--
+          「这台设备讲的是：四川话 ▸」——换方言的常驻入口。
+
+          为什么是常驻而不是藏在设置页：目标用户是不识字的老人，
+          他既找不到「设置」，也不理解「方言」这种词。
+          这一行同时干两件事：**告诉人现在讲的是什么话**（很多家属装完就不确定选上没有）
+          + **点一下就能改**。位置放在最上面，是因为这里离三个回答键最远，
+          病人答题时误触的概率最低。
+
+          高度刻意压到 44dp（正文只有 15sp）：它是给家属用的，
+          不能和「是不是身上难受？」抢注意力 —— 病人看的是中间那一大块。
+
+          ★ 它在结论页同样有用：结论页正在念的正是这地方言的录音，听着不对要能立刻换。
+        -->
+        <TextView
+            android:id="@+id/tvDialectBar"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:textColor="@color/text_dim"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!--
+      病人的可见区域（页头以下的部分）：提问页与结论页叠着放，
+      谁 VISIBLE 谁在上面（FrameLayout 里后声明的盖住先声明的，顺序不要对调）。
+    -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- ==================== 提问页 ==================== -->
+        <!-- paddingBottom 留大一点：系统「屏幕固定」提示条会浮在底部几秒，别让它正好压在三键上 -->
+        <LinearLayout
+            android:id="@+id/askGroup"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingBottom="20dp"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:paddingTop="8dp">
+
+            <!-- 中间问句区：问句是全屏最亮的字；大类只是它头上的一个小标签 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <!-- 大类（「身体」「生理」…）。原来是 64sp 亮蓝，比问句还抢眼；现在降成琥珀小标签 -->
+                <TextView
+                    android:id="@+id/tvIcon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_tag"
+                    android:paddingBottom="4dp"
+                    android:paddingLeft="16dp"
+                    android:paddingRight="16dp"
+                    android:paddingTop="4dp"
+                    android:text="？"
+                    android:textColor="@color/accent"
+                    android:textSize="18sp" />
+
+                <TextView
+                    android:id="@+id/tvQuestion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="10dp"
+                    android:text="准备好了"
+                    android:textColor="@color/text"
+                    android:textSize="40sp"
+                    android:textStyle="bold" />
+
+                <!-- 只有这一行提示。「第 N 问 · 已排除 M 种」是给护工的，挪到结论页的详情里了 -->
+                <TextView
+                    android:id="@+id/tvHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="4dp"
+                    android:text="@string/hint_answers"
+                    android:textColor="@color/text_dim"
+                    android:textSize="19sp" />
+            </LinearLayout>
+
+            <!-- 三个大键：高度按屏幕比例分（见文件头），手抖、视力差也能按中 -->
+            <LinearLayout
+                android:id="@+id/btnRow"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="0.55"
+                android:orientation="horizontal"
+                tools:ignore="NestedWeights">
+
+                <TextView
+                    android:id="@+id/btnYes"
+                    style="@style/BigAnswerButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/bg_btn_yes"
+                    android:contentDescription="是"
+                    android:text="@string/btn_yes" />
+
+                <TextView
+                    android:id="@+id/btnNo"
+                    style="@style/BigAnswerButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/bg_btn_no"
+                    android:contentDescription="不是"
+                    android:text="@string/btn_no" />
+
+                <TextView
+                    android:id="@+id/btnRepeat"
+                    style="@style/BigAnswerButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:layout_margin="5dp"
+                    android:background="@drawable/bg_btn_repeat"
+                    android:contentDescription="再说一遍"
+                    android:text="@string/btn_repeat" />
+            </LinearLayout>
+
+            <!-- 老人还能发出声音（构音障碍）时的入口：录一句，交给方言识别。细条、无底色，不像「第四个大键」 -->
+            <TextView
+                android:id="@+id/btnSaid"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_ghost"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/btn_said"
+                android:textColor="@color/text_dim"
+                android:textSize="18sp" />
+        </LinearLayout>
+
+        <!-- ==================== 结论页 ==================== -->
+        <LinearLayout
+            android:id="@+id/resultGroup"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingBottom="20dp"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:paddingTop="8dp"
+            android:visibility="gone">
+
+            <!-- 上半：给老人确认的那句话，居中 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/result_title"
+                    android:textColor="@color/text_dim"
+                    android:textSize="20sp" />
+
+                <TextView
+                    android:id="@+id/tvResultIcon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="✓"
+                    android:textColor="@color/accent"
+                    android:textSize="64sp" />
+
+                <TextView
+                    android:id="@+id/tvResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="10dp"
+                    android:textColor="@color/text"
+                    android:textSize="40sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!--
+              详情是给子女 / 护工看的（问了几问、怎么答的、把握度）。
+              默认收起成一行：老人不识字，这一大段字放在他面前只会占地方、制造压力。
+            -->
+            <TextView
+                android:id="@+id/btnDetail"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/btn_detail_show"
+                android:textColor="@color/text_dim"
+                android:textSize="15sp" />
+
+            <ScrollView
+                android:id="@+id/detailScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_card"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvResultDetail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="6dp"
+                    android:padding="14dp"
+                    android:textColor="@color/text_dim"
+                    android:textSize="16sp" />
+            </ScrollView>
+
+            <!-- 主动作：发出去。单独一整行，最大 -->
+            <TextView
+                android:id="@+id/btnSend"
+                android:layout_width="match_parent"
+                android:layout_height="76dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_btn_yes"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:textColor="#FFFFFF"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <!-- 次动作：猜错了 / 从头来。「这个不对」只在猜出结论时出现，「叫人来看看」那页没有可否定的东西 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="68dp"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnWrong"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_repeat"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/btn_wrong"
+                    android:textColor="#FFFFFF"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnAgain"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_btn_no"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/btn_again"
+                    android:textColor="#FFFFFF"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

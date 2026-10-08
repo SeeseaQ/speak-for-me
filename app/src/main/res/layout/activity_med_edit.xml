@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  药单录入页 —— **家属侧，只填一次**。老人屏幕上永远不会出现这一页。
+
+  ★ 这一页的设计约束和别处不一样，因为它服务的是同一批人里最难的一环：
+    真正来填这张表的多半是老人子女，而且**很多人不识字、或者认识字但打不出「阿托伐他汀」**。
+    所以：
+      · 药名**全部点选**（预设清单按药类分组），打字只是最后的兜底
+      · 时段用格子点选，不用下拉、不用复选控件
+      · 一屏之内能看完全部 —— 药单通常 3–5 种药，超过一屏说明设计错了
+    依据：老年人 eHealth 研究里，低技术素养者最大的障碍是"怕按错"
+    （CARE_RESEARCH.md §七），所以每个动作都要有明确、可撤销的落点。
+
+  ⚠️ 所有 layout_width / layout_height 一律显式写在这里，不许放进 style。
+     2026-10-05 真机崩溃的原因就是「只写在 style 里」——编译、Lint、
+     自定义静态检查三层全查不出来，只有真机 inflate 时抛
+     "You must supply a layout_width attribute"。
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="他每天要吃哪几种药？"
+            android:textColor="@color/text"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="照处方填一次就行。这里只记吃没吃 —— 不加药、不减药、不换药，也不填剂量。改一下自动存。"
+            android:textColor="@color/text_dim"
+            android:textSize="13sp" />
+
+        <!-- ==================== 药单 ==================== -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="药单"
+            android:textColor="@color/accent"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/tvEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="5dp"
+            android:padding="14dp"
+            android:text="还没有填。点下面的「加一种药」，从清单里挑 —— 不用打字。"
+            android:textColor="@color/text_faint"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:id="@+id/listMeds"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/btnAddMed"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="+ 加一种药"
+            android:textColor="@color/accent"
+            android:textSize="17sp" />
+
+        <!-- ==================== 时刻 ==================== -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:text="按你家的饭点调一下"
+            android:textColor="@color/accent"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="到点之后半小时还没记，设备才会提醒。不改就用默认的。"
+            android:textColor="@color/text_faint"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/listTimes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
+
+        <!-- ==================== 底部 ==================== -->
+
+        <TextView
+            android:id="@+id/btnSave"
+            android:layout_width="match_parent"
+            android:layout_height="58dp"
+            android:layout_marginTop="28dp"
+            android:background="@drawable/bg_btn_yes"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="填好了"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnClear"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="清空药单"
+            android:textColor="@color/text_faint"
+            android:textSize="14sp" />
+    </LinearLayout>
+</ScrollView>

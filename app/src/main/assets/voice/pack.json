@@ -1,0 +1,2983 @@
+{
+ "voice": "longanhuan_v3",
+ "rate": 0.8,
+ "sample_rate": 16000,
+ "format": "mp3",
+ "tts_model": "cosyvoice-v3-flash",
+ "sentences": 47,
+ "dialects": [
+  "",
+  "四川话",
+  "广东话",
+  "湖南话",
+  "东北话",
+  "河南话",
+  "陕西话",
+  "山东话",
+  "安徽话"
+ ],
+ "files": 423,
+ "entries": [
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "分诊问",
+   "text": "是不是身上难受。",
+   "key": "c4648172a9941719df017d7f2db2d89e"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "分诊问",
+   "text": "是不是要我帮你做点啥。",
+   "key": "d7cf6434ba0fab37e70925a6b11b34cd"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "分诊问",
+   "text": "是不是想跟人说说话。",
+   "key": "bb575c2b2a25c86cbacb949fc354db74"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "分诊问",
+   "text": "是不是疼，或者躺着难受。",
+   "key": "64d0201d2ffdae9cbd3310b5f0aea48b"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "分诊问",
+   "text": "是不是想吃或者想喝。",
+   "key": "65706790cf1a9d7d9c8f3177abcae8fb"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是想喝水。",
+   "key": "edb92766e2ccf500bf6d432b11d5238e"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是身上疼。",
+   "key": "84363f19b8daa59d82662085c1a00a13"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是躺得难受，想翻个身。",
+   "key": "83b7aba103794d4d3c822b033937c7c4"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是想上厕所。",
+   "key": "f65775172218c4cc82a84645c0865853"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是觉得冷。",
+   "key": "677dbd8237daa8772b897a1de2d681f8"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是觉得热。",
+   "key": "b84a67a25fea2bc8324e2c78600d7406"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是饿了。",
+   "key": "73112cc4e2025ae0e5ff5a94ea6e8137"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是想坐起来。",
+   "key": "fefde5f141625f118f4ba66d8739c4ba"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是喘不上气。",
+   "key": "07cc49b7bebf95ae541673fcf959f561"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是想吐。",
+   "key": "8b4f0b1720cc2871935e4ae548ba6549"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是头晕。",
+   "key": "74a3fd2c242ad140ba0470e79cbd415b"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是想见家里人。",
+   "key": "1af357e88ff65b3593ad38a9d64191cd"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是想打电话。",
+   "key": "d07ca91fefe6de215fccbb6228e584a9"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是身上痒。",
+   "key": "8d428da79a1593605ef341e001e6c94c"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是困了想睡。",
+   "key": "cf404dcde6ca0b8bd2a5fa639d795c7d"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是嫌吵。",
+   "key": "d3e3264a896843002b14f8d5bb48b4c7"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是想听点什么。",
+   "key": "e2476884baee80df3a814d10aa662398"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是身上脏了，想擦一擦。",
+   "key": "ff531bb4e23253c070fa6d829848d766"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是心里有点怕。",
+   "key": "138b3699f1930a41c9e47742c1ce3443"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "具体问",
+   "text": "是不是眼睛不舒服。",
+   "key": "d0435c077e42e3edb9248805442362cd"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我想喝水",
+   "key": "d73b2f1c01613da991f41b7ba83b397d"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我身上疼",
+   "key": "0bc68f8f38615442032293dd3dd17489"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我躺着难受，想换个姿势",
+   "key": "97b05075958e25637b55da6205fb07b8"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我想上厕所",
+   "key": "034314b7cc24ee9461319b4296ee8da9"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我冷",
+   "key": "94c5853eb32b39729cf177813d574275"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我热",
+   "key": "610c61fa711934f9b623634f7ff704b1"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我饿了，想吃饭",
+   "key": "da5190ca230fbe284a1b4dd0d3202a2d"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我想坐起来",
+   "key": "5754633b4cd4a71edf6eec8ab26c77f1"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我喘不上气",
+   "key": "9586a955ced5a7192d89abeccc316fb5"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我想吐",
+   "key": "913315f24cdaf2f97daea95b51654085"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我头晕",
+   "key": "56cfabff2e7b32162e36aa602922d4c8"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我想见家里人",
+   "key": "1e425fd02aec0c88541195944e0aa139"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我想给儿子打个电话",
+   "key": "e1bfa5e000087affbeeeed9ce06f2e3c"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我身上痒",
+   "key": "ebf58f4052f1f991892a9dc6e8ae7e3e"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我困了，想睡一会儿",
+   "key": "a3f8ef66e4104f20dcd12bc342430b47"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "太吵了，我想安静点",
+   "key": "653cd8d9a3d191138df3854d352ac788"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我想听听戏",
+   "key": "bd2683431f3a670929506c48eef49f53"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我身上不舒服，想擦一擦",
+   "key": "7179c10233bc36b978a69a0391ed35d8"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我心里害怕",
+   "key": "202c9f475da670446fb0847906360e5b"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "我眼睛不舒服",
+   "key": "bedceb3eeef8d8429115deb38dbc5303"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "结论句",
+   "text": "其他",
+   "key": "f6d1feaed625aa63da78642dee4a39e2"
+  },
+  {
+   "dialect": "",
+   "label": "普通话",
+   "tag": "兜底句",
+   "text": "我可能没问对。我叫个人来看看。",
+   "key": "f1facc3d38d9b52388df8ff6fa1f3a0e"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "分诊问",
+   "text": "是不是身上难受。",
+   "key": "366dee1755e58802c9d43ed9e2510fc7"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "分诊问",
+   "text": "是不是要我帮你做点啥。",
+   "key": "50998c38d7199740e1f092e07feebc05"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "分诊问",
+   "text": "是不是想跟人说说话。",
+   "key": "40dd21a7ff846de8cfe8017041999666"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "分诊问",
+   "text": "是不是疼，或者躺着难受。",
+   "key": "48b287e87f67d5518145f116d6a2bf2d"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "分诊问",
+   "text": "是不是想吃或者想喝。",
+   "key": "b71bc41554dcef42b1daea7beae5a1c5"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是想喝水。",
+   "key": "a484650c39ec72af510c63c77535b908"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是身上疼。",
+   "key": "113435ffd800f81343f97438427a8ae7"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是躺得难受，想翻个身。",
+   "key": "a140ebabca5da84cbe6e86fbbaaf7081"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是想上厕所。",
+   "key": "c3ef6bf40b216f76fd8dfe9c6faa30f2"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是觉得冷。",
+   "key": "24578379f95a9a14967e7248ef6c3e56"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是觉得热。",
+   "key": "99718471ea5c4ead0d49dbf57e548f3c"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是饿了。",
+   "key": "d73b71dda2d623fc4ece6e2191584c45"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是想坐起来。",
+   "key": "c4a2e16fbc50a1d101bf8bddc573aa8c"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是喘不上气。",
+   "key": "c29b3db7707a42044516b57cf1a2aa92"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是想吐。",
+   "key": "0b9fb23b96bec765c668960cb865e214"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是头晕。",
+   "key": "34b2a331ff5697700c8abc8259e6d026"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是想见家里人。",
+   "key": "bb1ad007b7c95f2b1b679f9ee3e661a1"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是想打电话。",
+   "key": "d0337f7ef5d79ea60c59aed2b61710be"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是身上痒。",
+   "key": "4649cff6a7d08e044cdcb4acd6ca8fda"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是困了想睡。",
+   "key": "d8651384c293ede5a23d6e4dc8924f99"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是嫌吵。",
+   "key": "a4fd255b7b78d3d17948db35e2e9484e"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是想听点什么。",
+   "key": "cc451a136599579648eb3603f4d19767"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是身上脏了，想擦一擦。",
+   "key": "9822e3d6b4a19f2266e5fef290e05eb3"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是心里有点怕。",
+   "key": "cde1d451cbc59fcc44e5258c210aca9f"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "具体问",
+   "text": "是不是眼睛不舒服。",
+   "key": "815decf2b9fb699f51409851dafe13aa"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我想喝水",
+   "key": "c1ed5265e855a3716b48062520373569"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我身上疼",
+   "key": "ab9add4d828fc3ca18491b46d33b16a8"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我躺着难受，想换个姿势",
+   "key": "7aa256586e6d9125b5b6b8172a3bace0"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我想上厕所",
+   "key": "f390a0c7f185ddd205d2a9ea9a405022"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我冷",
+   "key": "c3ee47a29084be0faaa2052e8f246d8d"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我热",
+   "key": "2e11422de8989c15e6ca82a9d32aeace"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我饿了，想吃饭",
+   "key": "7d7c7d3059f0468b04c04e8e024fedc5"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我想坐起来",
+   "key": "11c16309382eca669ead6209e9593cc5"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我喘不上气",
+   "key": "66a2bbcc9f23491e472a3bf0375ef5ae"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我想吐",
+   "key": "4b395c1fde48efc291d9e971a545907c"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我头晕",
+   "key": "d9f422f7c6281189cc1575baaa606148"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我想见家里人",
+   "key": "96519a7125b8199e285d2118f9957d19"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我想给儿子打个电话",
+   "key": "e6f08b1b3e46c2568dc9e5603c94014f"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我身上痒",
+   "key": "e1a036ce6c0582358f902aeefdf28e50"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我困了，想睡一会儿",
+   "key": "e081e9af1c51af288126dd3dbcd9cea3"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "太吵了，我想安静点",
+   "key": "2811608a91c297dd55325dcc5d9d1fd7"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我想听听戏",
+   "key": "f5436af6a2f54a205a1c3de9f8ce4887"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我身上不舒服，想擦一擦",
+   "key": "996c2ffedb3188e8a9943238bafa79f6"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我心里害怕",
+   "key": "3745ce6d0582029b269074704369a01d"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "我眼睛不舒服",
+   "key": "edc9b8ba29e4dfa1684d3b450e96fe39"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "结论句",
+   "text": "其他",
+   "key": "c9f33e47f4c8ce30b0c299e3f7320563"
+  },
+  {
+   "dialect": "四川话",
+   "label": "四川话",
+   "tag": "兜底句",
+   "text": "我可能没问对。我叫个人来看看。",
+   "key": "52d2caeb1f748b9d5464f085cb2314bc"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "分诊问",
+   "text": "是不是身上难受。",
+   "key": "aba8d280711f2b7bb76155b43c0d86c1"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "分诊问",
+   "text": "是不是要我帮你做点啥。",
+   "key": "c1a15e928be3e28c1d41a549733b7815"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "分诊问",
+   "text": "是不是想跟人说说话。",
+   "key": "5ca226dc26814e60c738588ea131d2f9"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "分诊问",
+   "text": "是不是疼，或者躺着难受。",
+   "key": "61ea26ffbb4d2586fcd15462ef52138e"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "分诊问",
+   "text": "是不是想吃或者想喝。",
+   "key": "c9b334d15ae8df245787805e8e4a6f57"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是想喝水。",
+   "key": "92fc569f2e6de3bb137eba82fd09be88"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是身上疼。",
+   "key": "456bcbfdf9c978bb28e86fc8617bcaef"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是躺得难受，想翻个身。",
+   "key": "9ae825dba0f5f744fd493fb0301e6706"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是想上厕所。",
+   "key": "6640c86582368f443ec52957e7d7d313"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是觉得冷。",
+   "key": "38924b1921e1e6ed0dd78a6617768f4e"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是觉得热。",
+   "key": "8531422405847153809fd2eba071c9a9"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是饿了。",
+   "key": "75bb5277bec312f7074cfd79b1db67ad"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是想坐起来。",
+   "key": "4fc4e1d7163d1bb409e158f6cbcb77b3"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是喘不上气。",
+   "key": "cc6724881a70d69e2eb86b401d576358"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是想吐。",
+   "key": "ba12988a7cadb89122f8cccd69601dfc"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是头晕。",
+   "key": "f7bf45e67d626daedb802152dc4d1be9"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是想见家里人。",
+   "key": "cd708891a10550687367df233c5ca0dc"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是想打电话。",
+   "key": "1077a5edff63b9c0482aa9676e995828"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是身上痒。",
+   "key": "77e6281c7e78807bf63985fed92faf8d"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是困了想睡。",
+   "key": "75db5023081498af8c035cab4deb3396"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是嫌吵。",
+   "key": "b3c182c50660188e7c2c8ab81dba6cc6"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是想听点什么。",
+   "key": "33f12046504ad0d349b46f2dd5401678"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是身上脏了，想擦一擦。",
+   "key": "097e929ff6d3a30963ff298c537681c6"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是心里有点怕。",
+   "key": "2b43968c5436cc57e65eb62d1ada16e4"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "具体问",
+   "text": "是不是眼睛不舒服。",
+   "key": "72a2e10d90d995f04b8086ffb6ed7764"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我想喝水",
+   "key": "7d5e441297fd34330a30293912e94bab"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我身上疼",
+   "key": "0f88a3f52ba2b21f6ba9c022033642d5"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我躺着难受，想换个姿势",
+   "key": "2f5505dc4d3a3f5f9be4f4a9a39d6057"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我想上厕所",
+   "key": "9c8d438b3cdd3bf776657c4a86b7c556"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我冷",
+   "key": "e9d189a880ca6c2299188de5462a0cb8"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我热",
+   "key": "cdbbe56ec0892a64cbd337d3ba9888cf"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我饿了，想吃饭",
+   "key": "6e6c0f24510897017d4f257014a51f96"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我想坐起来",
+   "key": "cbcc3f9a0637d7fce6565c73463d229f"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我喘不上气",
+   "key": "dca7be288495de84e94784f96f88cbd4"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我想吐",
+   "key": "1379652ccff9f7ee78d454f7d22a9f8c"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我头晕",
+   "key": "afbc3efd9e23663a489d88b1e760bfe1"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我想见家里人",
+   "key": "9f2934330d283674a471ac6e9e163649"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我想给儿子打个电话",
+   "key": "6cd22b0a9f8d850be30369e884c80621"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我身上痒",
+   "key": "7ef9e3a2e531d47e26185305b247a87b"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我困了，想睡一会儿",
+   "key": "3ef29e3c0937a462a6706bd6edd80eed"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "太吵了，我想安静点",
+   "key": "2884d8f039bc7112ebd87931e866b473"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我想听听戏",
+   "key": "41a2c0d644ea505a254751645541b6e3"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我身上不舒服，想擦一擦",
+   "key": "2465f85b5f4ecabece8783f1d901c70d"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我心里害怕",
+   "key": "15e3147d510742f61b00aea2494f3aff"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "我眼睛不舒服",
+   "key": "9d5acd2160d35ef168a1d6d722b1b36d"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "结论句",
+   "text": "其他",
+   "key": "05e5d79e03220d3c1a1ff01ff3954ca0"
+  },
+  {
+   "dialect": "广东话",
+   "label": "广东话",
+   "tag": "兜底句",
+   "text": "我可能没问对。我叫个人来看看。",
+   "key": "8bc6741d7ee6e561ed23705b8b9335a4"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "分诊问",
+   "text": "是不是身上难受。",
+   "key": "4c0a584eda3a5d69e1304c7507b6ee79"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "分诊问",
+   "text": "是不是要我帮你做点啥。",
+   "key": "c93633a667a816f92237fea81941e048"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "分诊问",
+   "text": "是不是想跟人说说话。",
+   "key": "f8f1fc7a1c8b7bd1dcfb1a528a41daad"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "分诊问",
+   "text": "是不是疼，或者躺着难受。",
+   "key": "aa0d74185c5ce16b4b6e1c9c34314f69"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "分诊问",
+   "text": "是不是想吃或者想喝。",
+   "key": "d88c1acdcf842edb1ac989b7c2d53052"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是想喝水。",
+   "key": "06ceb3a8a5658662e9064fcb560f5eeb"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是身上疼。",
+   "key": "4326db440c4363c6e2f7656e1d20c95e"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是躺得难受，想翻个身。",
+   "key": "1e30e64adce130ea7986351e082498ac"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是想上厕所。",
+   "key": "5ca779892799fd18006fdbc134074936"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是觉得冷。",
+   "key": "49ba2649baf4ec5675e2aff34718098e"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是觉得热。",
+   "key": "ca30b207631858cc494a4cc607065bc5"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是饿了。",
+   "key": "51053378a117abdce4a198de780ff489"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是想坐起来。",
+   "key": "6cdf1833bc0050eb5001cc760a632db0"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是喘不上气。",
+   "key": "65a1a9d73271cf221acfc4fe73e7c403"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是想吐。",
+   "key": "4812e672b26d8cefe2e061f7b4e7e283"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是头晕。",
+   "key": "712c47884afebddbfc673fd50ea0b78a"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是想见家里人。",
+   "key": "0fc75457af9dd9ff58a89953ab247f09"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是想打电话。",
+   "key": "7a92ca9701330440b905262f2f5e5d1f"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是身上痒。",
+   "key": "8b55381774c43daa392e165f617f80b1"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是困了想睡。",
+   "key": "b876201e38ea881989c504ee81eafd01"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是嫌吵。",
+   "key": "8ec695b931cb6f3656547956b5b4f7b2"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是想听点什么。",
+   "key": "ee82874c36e3a2973558cb53f83e5d80"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是身上脏了，想擦一擦。",
+   "key": "4cd90156a3524de5965918fe03808103"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是心里有点怕。",
+   "key": "dcfad909a82f916bd0acdf2e03e4bd12"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "具体问",
+   "text": "是不是眼睛不舒服。",
+   "key": "6c3bd5a434b58c4437355ada05fa5f68"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我想喝水",
+   "key": "db794dae01a7a23a83404e6bfc0d0c93"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我身上疼",
+   "key": "ba2535131fa5a58fe5d1e73a98101598"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我躺着难受，想换个姿势",
+   "key": "187019300159971a05d9688e99c77750"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我想上厕所",
+   "key": "3f9d0240e3bb776f46fa884f14ccaeba"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我冷",
+   "key": "01ccce55ec27183ff904dd358ba46457"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我热",
+   "key": "2ce2aa73df42a422532d5587a5338d79"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我饿了，想吃饭",
+   "key": "5180fb03e049998f9152800c7793359d"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我想坐起来",
+   "key": "f733d9ebac09448fa95b6c44a0890763"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我喘不上气",
+   "key": "e003a9cb501b9d97c8bbd8d4ec9b18ca"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我想吐",
+   "key": "0aab19e10e258c57ba52b87feaf4ed4b"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我头晕",
+   "key": "8f55293a287d3dbea18564f24d732ed9"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我想见家里人",
+   "key": "9ea1b39d30afcf27c51236f36b355141"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我想给儿子打个电话",
+   "key": "e5ca3b7bdf21c6e03e31920093cdec2e"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我身上痒",
+   "key": "e32c8d3de6829630194b30b9f5748f97"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我困了，想睡一会儿",
+   "key": "58594747b6c52f31f2f03ab1db981002"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "太吵了，我想安静点",
+   "key": "c180df6bf0af0c68f7819f58a1ca11f6"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我想听听戏",
+   "key": "38b4a7a82f5cd96f544958981ed8a915"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我身上不舒服，想擦一擦",
+   "key": "bc96f4898f32eebc5e6d28f461bb907a"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我心里害怕",
+   "key": "94f73164adcc8ea91805bc0f1e8c06f8"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "我眼睛不舒服",
+   "key": "27add8e9a7e4a151866442762cca24a8"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "结论句",
+   "text": "其他",
+   "key": "4511c40cf33310fd5b76443750e43903"
+  },
+  {
+   "dialect": "湖南话",
+   "label": "湖南话",
+   "tag": "兜底句",
+   "text": "我可能没问对。我叫个人来看看。",
+   "key": "6a06c44d32fe9c8e47d31a230a856a6c"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "分诊问",
+   "text": "是不是身上难受。",
+   "key": "9ee8d2fab48057e60540b4c6216e0656"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "分诊问",
+   "text": "是不是要我帮你做点啥。",
+   "key": "0f7c2b07b3f8b8316e7aa12304f89032"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "分诊问",
+   "text": "是不是想跟人说说话。",
+   "key": "c1311ebc0f4e1cb84f16884ec72aedc5"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "分诊问",
+   "text": "是不是疼，或者躺着难受。",
+   "key": "124b2f210eaf336b3837dd9b3991e62b"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "分诊问",
+   "text": "是不是想吃或者想喝。",
+   "key": "710440bfae9ea8ec19cf01d59c7ba107"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是想喝水。",
+   "key": "3f742d2627bc1854cab3cd89c6de429e"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是身上疼。",
+   "key": "acc4b8840a6ba7512e9fc1e39bed301e"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是躺得难受，想翻个身。",
+   "key": "ff5eac81339db9a5dec6c600b79073b4"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是想上厕所。",
+   "key": "1790b5e578215e09412cc1fd1b691e77"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是觉得冷。",
+   "key": "56741cd59de095183eedf183b29216cd"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是觉得热。",
+   "key": "c8f458c5af3fef8e86bf139d26d4b860"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是饿了。",
+   "key": "df2a1e95d3883b7e81ea7f4c642923dc"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是想坐起来。",
+   "key": "86edc8fef688baac6ff5c50e5ceb1564"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是喘不上气。",
+   "key": "a9411b5e1c2b94cf562d6633a049ab57"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是想吐。",
+   "key": "1b29cccd10c80242e780a1eefff020bd"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是头晕。",
+   "key": "64f9ffc726eaddcc2061e9021835a52a"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是想见家里人。",
+   "key": "cb38a872ee91df1cb13dca729bac9aa7"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是想打电话。",
+   "key": "cd09a36e06ce0198298a7b33d3eb4a50"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是身上痒。",
+   "key": "24fd898814dba9317a24923557f602f6"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是困了想睡。",
+   "key": "b6e67a21e3d7ca247f48a72258ab428a"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是嫌吵。",
+   "key": "20b7eb03cf5887380bb41ec30e715414"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是想听点什么。",
+   "key": "18a5ef3945180c634261ac1dd25e1d1a"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是身上脏了，想擦一擦。",
+   "key": "98cf45397f8fd736f67c01a31674a8b0"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是心里有点怕。",
+   "key": "8e704ff7d94d92f43ef544c1bb4334ed"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "具体问",
+   "text": "是不是眼睛不舒服。",
+   "key": "563712ac1cfb8593857983fc7609ef00"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我想喝水",
+   "key": "0c9ab7f50cdd7d8e1888835b796f940e"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我身上疼",
+   "key": "a9ea452b9541220198c539ba1119347e"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我躺着难受，想换个姿势",
+   "key": "c5207065b5e8c5ff1e4dbf81fd7f3a4d"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我想上厕所",
+   "key": "48bd37f5fcc7e2fd9822f36d69f4afb8"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我冷",
+   "key": "3a3db09530648ce87bb26124145d4e72"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我热",
+   "key": "3a062edef021cdbf1a26ae048f62bbf5"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我饿了，想吃饭",
+   "key": "a41f0b5ca80dc80fab45e2300dc09d5c"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我想坐起来",
+   "key": "d863b4bf90572e85ea4ad3d82ec68027"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我喘不上气",
+   "key": "008324a5a97c9e1453831dd7b4d40edb"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我想吐",
+   "key": "77784760e0abbc1d34d182fcc66be39c"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我头晕",
+   "key": "666eccd8e2135f542003d385f84f5948"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我想见家里人",
+   "key": "b73767926bdd11d9464957a8043955fb"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我想给儿子打个电话",
+   "key": "9adb296d8f35d16db3371c52c5d18d5a"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我身上痒",
+   "key": "4f958dab82c5cce3bdaf63d52579392e"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我困了，想睡一会儿",
+   "key": "8d8cbde97c5af725aef066e6b68793db"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "太吵了，我想安静点",
+   "key": "9720cb816bc32ad13e804ee8c7c761a8"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我想听听戏",
+   "key": "3890e9abbd0bd046e454b776599007c5"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我身上不舒服，想擦一擦",
+   "key": "1b27c5f1fd33ef18bee237f187620724"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我心里害怕",
+   "key": "f213e281456f9e6f34e02c12c591e94a"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "我眼睛不舒服",
+   "key": "acbd26d43460e166594df0dcc1ac98a3"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "结论句",
+   "text": "其他",
+   "key": "65b81e3367b595d8657959d747c0e266"
+  },
+  {
+   "dialect": "东北话",
+   "label": "东北话",
+   "tag": "兜底句",
+   "text": "我可能没问对。我叫个人来看看。",
+   "key": "d07f7670a03cecce4c8d140f613bf0ad"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "分诊问",
+   "text": "是不是身上难受。",
+   "key": "f451922df4d992437af740b0cf8f8e4e"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "分诊问",
+   "text": "是不是要我帮你做点啥。",
+   "key": "82795203930ea5a3f0f3d478465f1223"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "分诊问",
+   "text": "是不是想跟人说说话。",
+   "key": "839da1388eda914b033baf52662b96cf"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "分诊问",
+   "text": "是不是疼，或者躺着难受。",
+   "key": "df4cfa5dd0f04f1c086a23e814e1e387"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "分诊问",
+   "text": "是不是想吃或者想喝。",
+   "key": "edbe39ce90b77d1d12464cca27253b55"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是想喝水。",
+   "key": "54c2fa767f0c1dba0e846d1fa3ca0686"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是身上疼。",
+   "key": "959bca9209b096049317c231f737e5dc"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是躺得难受，想翻个身。",
+   "key": "8b93b56482ecfae30caeb2c39e2dcbdd"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是想上厕所。",
+   "key": "2a32e41f6bb1779149ad6bbca8d2b370"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是觉得冷。",
+   "key": "7b9514b486f20a476fccf999118cecb4"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是觉得热。",
+   "key": "e4dbb224b9e1065d15aeeecd8104ee83"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是饿了。",
+   "key": "bfad6a2e36129ad62da0e630bc990eaf"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是想坐起来。",
+   "key": "370c587f06bf01adff107d95f67b0651"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是喘不上气。",
+   "key": "af050d23f0d4c1aeb8077a39c3454803"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是想吐。",
+   "key": "7625555bc198191459c3f68b76e79a0d"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是头晕。",
+   "key": "99a7ae3e8e8e4320984a8e7db13d02b6"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是想见家里人。",
+   "key": "490c9849805c8c79dcb03abdcdcbdd71"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是想打电话。",
+   "key": "79fc26d1b056ec35f42511a472a8a7ef"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是身上痒。",
+   "key": "2f6ed7e30c0fc6b436af36a66d64e534"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是困了想睡。",
+   "key": "abf716b845ddb93ce61dbc7a9c3ff959"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是嫌吵。",
+   "key": "adf65129e84c7a24c6e4f69590f019d3"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是想听点什么。",
+   "key": "9a9aa1171e6577a6438191696ca7cca4"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是身上脏了，想擦一擦。",
+   "key": "99020e609216f11b70c4b9c64d916b24"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是心里有点怕。",
+   "key": "9e8bcb6ea2123ba1fa1778b2e29fc2b6"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "具体问",
+   "text": "是不是眼睛不舒服。",
+   "key": "3280fb8dd8f4662b0971294e8d7b78fb"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我想喝水",
+   "key": "3ad3a4dab2548c00cf0e4b0dae038594"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我身上疼",
+   "key": "13d6e998d88d7e64ef8d45969c8828b2"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我躺着难受，想换个姿势",
+   "key": "4fb46435773e7f4a569cf98fa7284957"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我想上厕所",
+   "key": "0fffaa95c2c553defaf5cd34db2bc891"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我冷",
+   "key": "9b95171bfd40b63e35ba7f8e2b5d9223"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我热",
+   "key": "c9336213e43bc8809ff192816ae6ba60"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我饿了，想吃饭",
+   "key": "d5ddfc3a1de9a36822137b530351eeb0"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我想坐起来",
+   "key": "c28d0c7589625f86e4a560825db2fa7b"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我喘不上气",
+   "key": "dde766523ed269a06b2090fa61c24c8a"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我想吐",
+   "key": "5b2f34290b3a5b2cecc5a5780699d4e4"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我头晕",
+   "key": "bdcb8db1fb831b24ec409a0e68fe707e"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我想见家里人",
+   "key": "a0ed3ce1e9a2311febf99fe1e4b1912a"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我想给儿子打个电话",
+   "key": "c119a6a261d549a98454ad7fa8f5529b"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我身上痒",
+   "key": "c3b2a4ce5dbb17ef53db54c066f7d5c1"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我困了，想睡一会儿",
+   "key": "972fcef1aebe9ec557804485cf15760f"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "太吵了，我想安静点",
+   "key": "38357f058fc2ab9c28e0d18b011de41c"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我想听听戏",
+   "key": "ede4769815374b4829b50f2fe01040c4"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我身上不舒服，想擦一擦",
+   "key": "67189bb81f4042c5496ddd57f2655f21"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我心里害怕",
+   "key": "e037f53f0ce40d3ddc6a2973a96d625c"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "我眼睛不舒服",
+   "key": "fbc2dea0afcb2efaba21b7641475bcaf"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "结论句",
+   "text": "其他",
+   "key": "1e44e1c03ca3320b5fe420d64909cdae"
+  },
+  {
+   "dialect": "河南话",
+   "label": "河南话",
+   "tag": "兜底句",
+   "text": "我可能没问对。我叫个人来看看。",
+   "key": "4538d894d17075b945443e4bc36fdbaa"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "分诊问",
+   "text": "是不是身上难受。",
+   "key": "28fa4c1d0e8383881f6d3df5273d42ee"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "分诊问",
+   "text": "是不是要我帮你做点啥。",
+   "key": "fe2f95055341e74252543dd5a772faa9"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "分诊问",
+   "text": "是不是想跟人说说话。",
+   "key": "fb4f1fe95f1cef99093954492b9de4a4"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "分诊问",
+   "text": "是不是疼，或者躺着难受。",
+   "key": "0f20e2d2a03e2daac3e42e8085ab126a"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "分诊问",
+   "text": "是不是想吃或者想喝。",
+   "key": "8e72356bee1253d143c3f2236ef26caf"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是想喝水。",
+   "key": "1d1dd11b3e173473f037fdab812ddae1"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是身上疼。",
+   "key": "6eb476dfbcb1328f69c8558de05115c3"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是躺得难受，想翻个身。",
+   "key": "a00ee9987499726c11bd0142ac2c83c3"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是想上厕所。",
+   "key": "5acef7a2a72489945f4d88b4f63e9648"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是觉得冷。",
+   "key": "1ddc2a3eed444e1439204db90592e1b5"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是觉得热。",
+   "key": "e6cbea12f9e0606a21c631e030ee3bd6"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是饿了。",
+   "key": "b325997357dc89556f100ffbfccbc361"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是想坐起来。",
+   "key": "86355b2a77c1928e168b3e58a77559f5"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是喘不上气。",
+   "key": "9c20d1d19f8cbd84ce3dac2daee37296"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是想吐。",
+   "key": "8b165ebeb8e281e18432259a0d15ea7f"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是头晕。",
+   "key": "4e2bd1c8dcc14814af349aaea841f075"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是想见家里人。",
+   "key": "b1247f4533fa392b6546862b24d761ca"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是想打电话。",
+   "key": "5dddd63938fd6bfedfe5939621582329"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是身上痒。",
+   "key": "b1ccb63de912c5c41a98e6c71a19140b"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是困了想睡。",
+   "key": "1597a1fbf910b3048f80a086368b0560"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是嫌吵。",
+   "key": "1aa7cf41ba94e88d81f7f08a6fd9ff0d"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是想听点什么。",
+   "key": "9f642ce367d2c97ff20b413ef80197a8"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是身上脏了，想擦一擦。",
+   "key": "6454b80f3f4544b1b576a517bebf5460"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是心里有点怕。",
+   "key": "8229d0bd749264013a2bd4f2a07c9efb"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "具体问",
+   "text": "是不是眼睛不舒服。",
+   "key": "351ef0e19456e46adc5396ca898c1b9a"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我想喝水",
+   "key": "f3c39e9a61cad5ac4650ef0e33473480"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我身上疼",
+   "key": "ac0bcd3da9af824916fb03126a7b2f8a"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我躺着难受，想换个姿势",
+   "key": "a99710c7216a8aedd3795b78bc5e201a"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我想上厕所",
+   "key": "bcd304627bffba5b914af1ea31a8165c"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我冷",
+   "key": "d911ce8fdd202b5a1cbae8a216116aeb"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我热",
+   "key": "5a045164ceaf365e64377da56cdc5335"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我饿了，想吃饭",
+   "key": "6165b893335383fd1c8aeff590fc6681"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我想坐起来",
+   "key": "b399ae13ecf2c971fa85c91e53c93082"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我喘不上气",
+   "key": "e1314783f4daa1d9c631b59a118e9559"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我想吐",
+   "key": "006df9ce4b2073b80228a2de24f925a1"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我头晕",
+   "key": "bdd7c3b47b537c0f2ab891c78eb0a9c1"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我想见家里人",
+   "key": "4a3a306df0bdceeee35eadf30eb9af64"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我想给儿子打个电话",
+   "key": "9ebf89a9c5f6324b920c3b406f031188"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我身上痒",
+   "key": "1f96514b6e652fc413373585d1a33139"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我困了，想睡一会儿",
+   "key": "5be6c7d7e0025acfb248de4e4a0382db"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "太吵了，我想安静点",
+   "key": "af53089e385db18fd157304d8f7b9a44"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我想听听戏",
+   "key": "f15c7d0897fb6e88dd003641ac74e968"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我身上不舒服，想擦一擦",
+   "key": "0a73fab80eedb3b89ea293566716b8d7"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我心里害怕",
+   "key": "9496ebc5975187738668a07508509dc7"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "我眼睛不舒服",
+   "key": "6fde76f1280a0ab6738d2e16a3cfed5b"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "结论句",
+   "text": "其他",
+   "key": "e4eb4213b117c0c081a782c21792bfa1"
+  },
+  {
+   "dialect": "陕西话",
+   "label": "陕西话",
+   "tag": "兜底句",
+   "text": "我可能没问对。我叫个人来看看。",
+   "key": "f449f551172aa739444a413d83188841"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "分诊问",
+   "text": "是不是身上难受。",
+   "key": "d5fc7eb536780f0c092710deaf135cc5"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "分诊问",
+   "text": "是不是要我帮你做点啥。",
+   "key": "2e3d099f887903ca51ebc8c7a6112685"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "分诊问",
+   "text": "是不是想跟人说说话。",
+   "key": "a5dbc13303f8b53872461ff825fac715"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "分诊问",
+   "text": "是不是疼，或者躺着难受。",
+   "key": "ae9c97ce15c9edb83cc6dc6c9365754f"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "分诊问",
+   "text": "是不是想吃或者想喝。",
+   "key": "dbe0bc6d30a849cc8fc6c0c5ea4b7ae3"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是想喝水。",
+   "key": "46bd8b0562bc5e31c7676ca9e3e0cc61"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是身上疼。",
+   "key": "484812397a081d173a2de8dc01fee4c6"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是躺得难受，想翻个身。",
+   "key": "c201edbbb279080b5387362d1cba9372"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是想上厕所。",
+   "key": "3d898cdd020fc1cf4ed6aa8d4ba3cc0c"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是觉得冷。",
+   "key": "3409b3dd2895f2e8295a0382c1b11162"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是觉得热。",
+   "key": "747e3aca50872ab38a23bb0f87287982"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是饿了。",
+   "key": "fb75248c591f7a76309512c315f304ce"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是想坐起来。",
+   "key": "0f40711990b08936af7b1099960192d8"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是喘不上气。",
+   "key": "5cb3bb9b2404034ee562c0a47a6fdde4"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是想吐。",
+   "key": "a92072c14011c3eebfaf49a83c9b75fd"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是头晕。",
+   "key": "c7c9f77156729209a9eee28084fa8e31"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是想见家里人。",
+   "key": "41c7b7507bfcd4f519c5eea581916780"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是想打电话。",
+   "key": "4d4a64f14550c5d6807fb9f86245533a"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是身上痒。",
+   "key": "8c4835c3ecb1e7106a8e728ed4cd9bab"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是困了想睡。",
+   "key": "3c48d698445893695a8164190d91ab80"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是嫌吵。",
+   "key": "04d3283e1edb73ff1b84c7087dc81c95"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是想听点什么。",
+   "key": "8e6a5fb2946fc493cca0fb5ebf04279a"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是身上脏了，想擦一擦。",
+   "key": "dc87ca553580b5a22b4cc8e80b7c39a1"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是心里有点怕。",
+   "key": "cea470bd9cd39aa0f2af73c26ff31325"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "具体问",
+   "text": "是不是眼睛不舒服。",
+   "key": "9171c0e9f3237d0e18f8cdfdc3815f63"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我想喝水",
+   "key": "04cc0a325a8eb4df3e69e8571ee3c8ca"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我身上疼",
+   "key": "688e2e6452a433163e100d3d53c5412e"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我躺着难受，想换个姿势",
+   "key": "fe6226b6b710dfe7df0a8908d1c5b07d"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我想上厕所",
+   "key": "a791b93f3280e007e1c0b33cb0cd846b"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我冷",
+   "key": "3f685639740ba5b191ea0d5524866d44"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我热",
+   "key": "c61a08a5e3a4187b8d14249008855989"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我饿了，想吃饭",
+   "key": "19dc3ded4d23ba02eb3f69dc61153636"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我想坐起来",
+   "key": "2bfc020fe9393110eae68ce10743db67"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我喘不上气",
+   "key": "4ac565648e83578c1f76b56ec2beb2ed"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我想吐",
+   "key": "5806330b122155ac598ca36a86bc59dd"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我头晕",
+   "key": "3c8dbabcebcb4d0d15d02f91c86ce905"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我想见家里人",
+   "key": "60ec4b43f8cf2a406ecb3c6c080cfd17"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我想给儿子打个电话",
+   "key": "f89f9b32e0dca36372dc5bd27c1b22d1"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我身上痒",
+   "key": "537c768a5ce0616a0a2f544559b1a914"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我困了，想睡一会儿",
+   "key": "e8c191b60135e0b6093bfa782fce9136"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "太吵了，我想安静点",
+   "key": "5747fb8060001e5c6beecdc66bc846eb"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我想听听戏",
+   "key": "d27a10776d5f76cd39f390235027e2b1"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我身上不舒服，想擦一擦",
+   "key": "822f2ef9d78780252a1bdcbd0e7be216"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我心里害怕",
+   "key": "370ebe85a946f0c5f16ba1f1315c773c"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "我眼睛不舒服",
+   "key": "df53df62ea3b131ef2ac5e48d81b3ad1"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "结论句",
+   "text": "其他",
+   "key": "0a1e4fa6c85822ffab39623bc952ffd8"
+  },
+  {
+   "dialect": "山东话",
+   "label": "山东话",
+   "tag": "兜底句",
+   "text": "我可能没问对。我叫个人来看看。",
+   "key": "8eb5081b7db6141d91688fa3ab446760"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "分诊问",
+   "text": "是不是身上难受。",
+   "key": "733afe966ed1fbcaca6e220af1d1709b"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "分诊问",
+   "text": "是不是要我帮你做点啥。",
+   "key": "2b0506e5c56442b63697b35e677aea65"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "分诊问",
+   "text": "是不是想跟人说说话。",
+   "key": "f2c24851bd5312ba9780de35e1375681"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "分诊问",
+   "text": "是不是疼，或者躺着难受。",
+   "key": "8bfbe18ecbc21ce51ac6dd6920208508"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "分诊问",
+   "text": "是不是想吃或者想喝。",
+   "key": "735c601d3448835d89b0b33865b25595"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是想喝水。",
+   "key": "1d2b60847026e860ff2d116fe251101d"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是身上疼。",
+   "key": "134e307daf9401808f5c99113256f8fb"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是躺得难受，想翻个身。",
+   "key": "d6238112e1fb9df2df5d815b5d3ff5a5"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是想上厕所。",
+   "key": "22ea6c801cd5d193192d3c96cd6c4c1d"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是觉得冷。",
+   "key": "b745d1c13e6e4bc39ca866edadb3520f"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是觉得热。",
+   "key": "73d2eed8fd9862065e4eeb9b305224fd"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是饿了。",
+   "key": "53660434bf72e55947863ff7ee0214f1"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是想坐起来。",
+   "key": "745aac340a6ebcea9cd084209cd8c8bf"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是喘不上气。",
+   "key": "e06930d8e8bb81c3270090c516a16357"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是想吐。",
+   "key": "64abc695cea68a23b28c1664a4b11e3f"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是头晕。",
+   "key": "41dea8827f1840ea769ddc65510fe71b"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是想见家里人。",
+   "key": "ad92dcdf87c3dd232f74df9d6fda20bf"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是想打电话。",
+   "key": "1631c0ce6836c20649ac6bc921de73e2"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是身上痒。",
+   "key": "5534de31d1b84c1c8632e30ed768e8df"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是困了想睡。",
+   "key": "a89f4893399c1def27a3e28b2b8b41e3"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是嫌吵。",
+   "key": "c1eeeb7cf908e98278bdb2f03cc90ec2"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是想听点什么。",
+   "key": "e598eea93e1085f40b369ee3d902fac6"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是身上脏了，想擦一擦。",
+   "key": "78eac357785027ba0b9c70114156f893"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是心里有点怕。",
+   "key": "4ae3b008a5849b3db2a0086a6898e684"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "具体问",
+   "text": "是不是眼睛不舒服。",
+   "key": "5d612fd21662a75e97e6ddc8c400ddcd"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我想喝水",
+   "key": "474d272e0846242ead4e98d37da70aad"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我身上疼",
+   "key": "9ba6d3a5f8ea6ff8a105aca3683f1578"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我躺着难受，想换个姿势",
+   "key": "d254649683ae6ba52a869059b6af85cb"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我想上厕所",
+   "key": "b9a1737a38b564f7d4e07e9fc7d3d802"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我冷",
+   "key": "8786a4dc4f8beaebb33ac125eb9880eb"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我热",
+   "key": "31052515972d5bd6cd43300284652509"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我饿了，想吃饭",
+   "key": "5aad7d22587bafda5f01f90def17f286"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我想坐起来",
+   "key": "6d5643d625dc7f12f86a640ac8425d1a"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我喘不上气",
+   "key": "ee2b1e409133f8ea2a2e95ba04531850"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我想吐",
+   "key": "7a3e386917b6e9596e64eabfff2a15e4"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我头晕",
+   "key": "b6697569c3506585681fa31ab6ff4d39"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我想见家里人",
+   "key": "251944aa23a0601381ac44e421ff396c"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我想给儿子打个电话",
+   "key": "fa48441969a9158adeca053e7e1304da"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我身上痒",
+   "key": "ae228c1b5e079b51077dd49b76ee6368"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我困了，想睡一会儿",
+   "key": "48c6f88cfc668c85b9fc4e1ea77ea125"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "太吵了，我想安静点",
+   "key": "8a1068053e8fc4cdca958a891172fb27"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我想听听戏",
+   "key": "e6e01cce4dd24e9c2b3024dcb3041678"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我身上不舒服，想擦一擦",
+   "key": "388cf0c4357f99a1fd0b5b363ce17362"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我心里害怕",
+   "key": "05d001def93a1441a6446fe4f89ed236"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "我眼睛不舒服",
+   "key": "1afa616ce10a89196b84e0e0e48b4d6d"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "结论句",
+   "text": "其他",
+   "key": "3d856d45c267727f80925281544a2855"
+  },
+  {
+   "dialect": "安徽话",
+   "label": "安徽话",
+   "tag": "兜底句",
+   "text": "我可能没问对。我叫个人来看看。",
+   "key": "d9e8cb2e5bf718b907b7c265e4ade238"
+  }
+ ]
+}

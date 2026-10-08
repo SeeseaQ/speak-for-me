@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 录「他刚说了一句」用，运行时再申请 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- 床边常驻值守：前台服务 + 息屏不睡 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 断电/重启后自动恢复值守 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!--
+      方言选择页按下格子时振一下。普通权限，装上就有，不用运行时申请。
+      不是花哨：选中的边框在余光里看不见，这一下振动是「我按上了」最直接的回执。
+    -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <application
+        android:name=".App"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="设置" />
+
+        <!--
+          方言选择页。两种进法（见 DialectPickerActivity.intent）：
+            · 首次启动自动弹一次（Config.dialectChosen 为 false 时）
+            · 主界面顶部那行「这台设备讲的是：…」点进来
+          竖屏锁死：九宫格是按竖屏排的，横过来会挤成一条。
+        -->
+        <activity
+            android:name=".DialectPickerActivity"
+            android:exported="false"
+            android:label="选择方言"
+            android:screenOrientation="portrait" />
+
+        <!--
+          护理记录页。**只给家属 / 护工看 —— 老人屏幕上永远不出现这一页。**
+
+          进来的两条路，都是家属的动作：
+            · 设置页里的入口（设置本身要长按 2 秒才进，防病人误触）
+            · 点护理提醒的通知
+        -->
+        <activity
+            android:name=".CareActivity"
+            android:exported="false"
+            android:label="护理记录"
+            android:screenOrientation="portrait" />
+
+        <!--
+          药单录入页。**同样只给家属看**，入口在护理记录页里。
+
+          为什么不放在设置页：它属于护理这条线，家属的动线是
+          「收到提醒 → 打开护理记录 → 顺手改药单」。
+          放到设置页要多绕一层，而设置页本身还要长按 2 秒才进得来。
+        -->
+        <activity
+            android:name=".MedEditActivity"
+            android:exported="false"
+            android:label="药单"
+            android:screenOrientation="portrait" />
+
+        <!-- 床边常驻服务：START_STICKY，被系统杀掉后自己回来 -->
+        <service
+            android:name=".service.BedsideService"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
+            android:name=".service.BootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 分享语音文件给微信要用 FileProvider：Android 7 起不允许直接把 file:// 路径给别的应用 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>

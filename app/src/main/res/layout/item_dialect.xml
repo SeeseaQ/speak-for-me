@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  方言九宫格里的**一个格子**。
+
+  ⚠️ 根节点的 layout_width / layout_height 必须是**显式值**，不能只写在 style 里：
+     父容器是 inflate 时通过 generateLayoutParams(attrs) 取这两个属性的，
+     放 style 里不保证被解析到 —— 缺了会在**真机运行时**抛
+     "You must supply a layout_width attribute"，而编译 / Lint / 静态检查**全都查不出**。
+     （2026-10-05 真机崩溃后定的规矩，见 themes.xml 里的同名注释。）
+
+  尺寸由 DialectPickerActivity 在 addView 时用 LayoutParams 覆盖（等分行宽 + 外边距）。
+  根节点是 FrameLayout：中间一列（名字 / 当地叫法 / 播放三角），右上角叠一个选中 ✓。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_cell"
+    android:clickable="true"
+    android:focusable="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/text"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <!-- 当地叫法（如「白话 · 粤语」）。没有的格子 gone -->
+        <TextView
+            android:id="@+id/tvAlias"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:textColor="@color/text_dim"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
+        <!-- 「点了会出声」。原来 20dp + 暗灰，老人看不清；现在 32dp，选中时变琥珀 -->
+        <ImageView
+            android:id="@+id/ivPlay"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginTop="6dp"
+            android:contentDescription="@string/dialect_play_hint"
+            android:src="@drawable/ic_play" />
+    </LinearLayout>
+
+    <!-- 选中标记：描边 + 底色 + ✓ 三处一起变，余光里也看得出哪格选上了 -->
+    <TextView
+        android:id="@+id/tvCheck"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="10dp"
+        android:layout_marginTop="6dp"
+        android:text="✓"
+        android:textColor="@color/accent"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</FrameLayout>

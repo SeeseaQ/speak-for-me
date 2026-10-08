@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ★ 方言选择页 —— 「这台设备讲哪种话」
+
+  为什么要有这一页（这是产品问题，不是界面问题）：
+    方言原本藏在设置页的一个下拉里，等于**没做** —— 目标用户是不识字的老人，
+    他既找不到「设置」，也不理解「方言指令」这种词。
+    ⇒ 所以这一页要满足三条：**一屏放完不滚动、点一下直接出声、按钮说人话**。
+
+  三条设计约束都有出处：
+    · **用耳朵选，不用眼睛选** —— 老人不认字、也不理解「四川话」这个书面词，
+      但他一听就知道是不是自己平常说的话。所以整格可点 = 立刻播一句样本。
+      样本句用的是**首问**（「是不是身上难受。」），他听到的正是这台设备以后
+      要对他说的第一句话 —— 顺便把功能本身也预览了。
+    · **一屏不滚动** —— 一旦要滑动，就有一部分老人根本翻不到下面。
+      九宫格（3×3）是能塞进一屏的最大格数，所以 9 种话正好。
+    · **深色底** —— 沿用 @color/bg：床边设备彻夜开着，白底晃得老人睡不着。
+
+  ⚠️ 三个格子的行是按数据动态生成的（见 DialectPickerActivity），
+     这里只留一个空的 grid 容器 —— 以后加方言不用改布局。
+  ⚠️ 根节点直接铺满，没有外层 FrameLayout：这一页是独立 Activity，
+     不像主界面需要「提问页 / 结论页」两层叠着。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical"
+    android:paddingBottom="20dp"
+    android:paddingLeft="18dp"
+    android:paddingRight="18dp"
+    android:paddingTop="28dp">
+
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/dialect_picker_title_first"
+        android:textColor="@color/accent"
+        android:textSize="28sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvSub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/dialect_picker_sub_first"
+        android:textColor="@color/text_dim"
+        android:textSize="18sp" />
+
+    <!-- 九宫格：占满标题与底部按钮之间的全部剩余空间，所以永远不用滚动 -->
+    <LinearLayout
+        android:id="@+id/grid"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="18dp"
+        android:layout_weight="1"
+        android:orientation="vertical" />
+
+    <!-- 动态显示「已选：四川话」。老人可能听不出自己点没点上，这行字是给家属看的 -->
+    <TextView
+        android:id="@+id/tvTip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:textColor="@color/text_dim"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/btnConfirm"
+        android:layout_width="match_parent"
+        android:layout_height="82dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_btn_yes"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="@string/dialect_picker_confirm_first"
+        android:textColor="#FFFFFF"
+        android:textSize="27sp"
+        android:textStyle="bold" />
+
+    <!-- 只在「从主界面进来改」时显示；首次引导时不显示，少一个要做的决定 -->
+    <TextView
+        android:id="@+id/btnBack"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_ghost"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="@string/dialect_picker_back"
+        android:textColor="@color/text"
+        android:textSize="19sp"
+        android:visibility="gone" />
+</LinearLayout>

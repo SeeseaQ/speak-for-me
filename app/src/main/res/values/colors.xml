@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      「床头小夜灯」暖暗色。
+      · 深色底：床边设备是彻夜开着的，白底会照着老人睡不着
+      · 偏暖不偏蓝：夜里蓝光抑制褪黑素；白内障让晶状体发黄，冷蓝灰在老人眼里更灰更糊
+      对比度（WCAG，按 #14100E 底色算）：
+        text 15.9:1 · text_dim 7.9:1 · accent 8.8:1 · text_faint 3.9:1（只用于非必读的装饰字）
+    -->
+    <color name="bg">#14100E</color>
+    <color name="surface">#211A15</color>
+    <color name="surface_on">#33271C</color>
+    <color name="text">#F3EADF</color>
+    <color name="text_dim">#B3A595</color>
+    <color name="text_faint">#7D7064</color>
+    <color name="line">#3A2F27</color>
+
+    <!--
+      三键的配色刻意避开「红 / 绿」：
+      老人本来就是色觉退化 + 白内障的高发人群，红绿是最容易混的一对；
+      而且「红 = 不是」还容易被读成医疗语义。这里用雾蓝 / 暖灰 / 梅紫，
+      加上「✓ / ✖ / ↻」三个不同形状的符号，颜色丢了也能区分。
+      白字对比度：yes 6.6:1 · no 7.2:1 · repeat 6.5:1（都 ≥ 4.5:1）。
+      饱和度比原来的 GitHub 蓝压低了一档：夜里不刺眼，但三者色相仍然彼此远离。
+    -->
+    <color name="yes">#2D5E9E</color>
+    <color name="no">#5E5650</color>
+    <color name="repeat">#7B4A8E</color>
+    <!-- 琥珀：标题、选中态、小标签。夜里对睡眠的干扰比蓝小 -->
+    <color name="accent">#E8A33D</color>
+
+    <color name="ic_launcher_bg">#14100E</color>
+</resources>

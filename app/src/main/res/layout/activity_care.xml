@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ★ 家属侧界面（护理记录）—— **老人屏幕上永远不显示这一页。**
+
+  为什么单独开一页，而不是塞进主界面：
+    · 主界面是**病人屏**，只放问句。多一块「该翻身了」会挤掉问句，
+      而且病人既看不懂、也做不了这个动作 —— 那是给家属的信息放错了地方。
+    · 进来的路子是「长按设置 2 秒」或点护理提醒的通知，两者都是家属的动作。
+
+  视觉沿用全局的暖暗色（床头小夜灯）：
+    · 深色底 —— 床边设备彻夜亮着，白底会照着老人睡不着
+    · 「现在该做」那一块刻意做得比别处大（30sp）：家属常常是半夜眯着眼看一眼，
+      需要**一眼就能读到那两个字**。
+
+  ⚠️ 所有 layout_width / layout_height 一律显式写在这里，不许放进 style。
+     2026-10-05 真机崩溃的原因就是「只写在 style 里」——编译、Lint、
+     自定义静态检查三层全查不出来，只有真机 inflate 时抛
+     "You must supply a layout_width attribute"。
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="护理记录"
+            android:textColor="@color/text"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="这一页只给家属和陪护看 —— 老人屏幕上不会出现它。所有记录只存在这台手机里，不上传。"
+            android:textColor="@color/text_dim"
+            android:textSize="13sp" />
+
+        <!-- ==================== 一、现在该做 ==================== -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="现在该做"
+            android:textColor="@color/accent"
+            android:textSize="15sp" />
+
+        <LinearLayout
+            android:id="@+id/cardNow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/tvNowTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text"
+                android:textSize="30sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvNowMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/accent"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/tvNowDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:lineSpacingExtra="5dp"
+                android:textColor="@color/text_dim"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/btnDone"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_btn_yes"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="做完了，记一笔"
+                android:textColor="#FFFFFF"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnSkip"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_ghost"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="看下一条"
+                android:textColor="@color/text_dim"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <!-- ==================== 二、今天的药 ====================
+             这一段是整条护理线里**证据最硬**的一块：
+             中国卒中患者出院 3 个月后他汀持续率只有 37.85%（CNSR II），
+             而护理学文献自己开出的方子就是「药盒填充检查表 + 服药日历打卡」。
+             他们让家属手工做，我们把它放进床边设备。
+
+             ⚠️ 措辞红线：这里从头到尾只说「记」和「没记」，
+                绝不说「他吃了 / 他没吃」—— 设备能知道的只有家属记了没。
+                同样也一个剂量都不写，那是处方的一部分。
+        -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="今天的药"
+            android:textColor="@color/accent"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="中国卒中患者出院 3 个月后，还在坚持吃药的不到四成。这里只记「吃了没」—— 不加药、不减药、不换药，也不写剂量。"
+            android:textColor="@color/text_faint"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvMedLine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="6dp"
+            android:padding="14dp"
+            android:textColor="@color/text"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/listMeds"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/tvMedHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="6dp"
+            android:padding="14dp"
+            android:textColor="@color/text_dim"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btnEditMeds"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="填 / 改药单"
+            android:textColor="@color/text_dim"
+            android:textSize="15sp" />
+
+        <!-- ==================== 三、他说过的 ==================== -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="他说过的，顺手做"
+            android:textColor="@color/accent"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="设备问出来的每件事，都对应一个护理动作。比如他说身上疼，先要去看的其实是皮肤。"
+            android:textColor="@color/text_faint"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/listPending"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
+
+        <!-- ==================== 四、护理任务表 ==================== -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="护理任务表"
+            android:textColor="@color/accent"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="翻身和皮肤检查按官方规范定时提醒；其余按需，做完点一下就能记一笔。"
+            android:textColor="@color/text_faint"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/listTasks"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
+
+        <!-- ==================== 五、今天 ==================== -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="今天"
+            android:textColor="@color/accent"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/tvSummary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="6dp"
+            android:padding="14dp"
+            android:textColor="@color/text"
+            android:textSize="15sp" />
+
+        <LinearLayout
+            android:id="@+id/listToday"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
+
+        <!-- ==================== 六、底部 ==================== -->
+
+        <TextView
+            android:id="@+id/btnCopy"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="22dp"
+            android:background="@drawable/bg_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="复制今天的记录"
+            android:textColor="@color/text_dim"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/btnReset"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="换人 / 清空记录"
+            android:textColor="@color/text_faint"
+            android:textSize="14sp" />
+    </LinearLayout>
+</ScrollView>

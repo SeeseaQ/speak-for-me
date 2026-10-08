@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 13+「主题图标」用的单色层。
+  系统只取这个图形的 alpha 通道、再套上用户选的主题色，所以这里必须是单色。
+  三个点用 evenOdd 填充规则挖成孔 —— 否则它们会和气泡糊成一团。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M34,30 h40 a11,11 0 0 1 11,11 v20 a11,11 0 0 1 -11,11 h-21 l-15,13 v-13 h-4 a11,11 0 0 1 -11,-11 v-20 a11,11 0 0 1 11,-11 z M42,51 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0 M54,51 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0 M66,51 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+</vector>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 8.0 以下用的图标（老手机走这条路）。
+  有 mipmap-anydpi-v26 版本时，8.0 以上优先用自适应图标。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#14100E"
+        android:pathData="M0,0 h108 v108 h-108 z" />
+
+    <path
+        android:fillColor="#E8A33D"
+        android:pathData="M34,32 h40 a11,11 0 0 1 11,11 v18 a11,11 0 0 1 -11,11 h-21 l-15,13 v-13 h-4 a11,11 0 0 1 -11,-11 v-18 a11,11 0 0 1 11,-11 z" />
+
+    <path
+        android:fillColor="#14100E"
+        android:pathData="M42,52 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <path
+        android:fillColor="#14100E"
+        android:pathData="M54,52 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <path
+        android:fillColor="#14100E"
+        android:pathData="M66,52 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>

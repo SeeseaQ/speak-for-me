@@ -1,0 +1,58 @@
+<resources>
+    <string name="app_name">替你开口</string>
+
+    <!-- 两条通道都在时的提示；「点头」这条还没做，不要写进来 -->
+    <string name="hint_answers">应一声，或者按下面的键都行</string>
+    <!-- 只用按键的档位（说不了话的老人） -->
+    <string name="hint_touch_only">按下面的键：是 / 不是 / 再说</string>
+    <string name="btn_yes">✓\n是</string>
+    <string name="btn_no">✖\n不是</string>
+    <!-- 统一成「符号一行 + 至多两个字一行」：原来的「再说一遍」在窄屏上会折成「再说一 / 遍」，
+         三键看起来不齐、像坏了。语音应答那边「再说一遍」照样认（见 AnswerJudge），只是键上少写两个字。 -->
+    <string name="btn_repeat">↻\n再说</string>
+    <string name="btn_said">他刚说了一句</string>
+    <!-- 设置入口：长按 2 秒才进 —— 老人随手碰一下不会进到一屏看不懂的表单里 -->
+    <string name="btn_settings">设置</string>
+    <string name="settings_hold_hint">家属请长按「设置」两秒进入</string>
+    <string name="child_name_label">结论发给谁（结论页按钮上会写「发给 …」）</string>
+    <string name="child_name_hint">儿子 / 女儿 / 护工小王</string>
+
+    <string name="input_mode_label">老人用哪种方式回答</string>
+    <string name="input_mode_switch">也听老人应一声（是 / 不是 / 再说一遍）</string>
+    <string name="input_mode_note">说不了话的老人关掉这一项，就只用按键：麦克风不启动、也不申请录音权限。屏幕上的三个大键任何情况下都可用，这条关不掉。没配 API Key 时应声自动不生效（识别要上云）。</string>
+
+    <string name="result_title">他想要的是</string>
+    <string name="btn_send_fmt">发给%1$s</string>
+    <string name="btn_send_default">家人</string>
+    <!-- 猜错了的出口：排除这个结论，接着往下问（不是从头再来） -->
+    <string name="btn_wrong">✖ 这个不对</string>
+    <string name="btn_again">↻ 从头再问</string>
+    <string name="btn_detail_show">给家人看的详情　▾</string>
+    <string name="btn_detail_hide">收起详情　▴</string>
+
+    <string name="waiting_soft">不着急，我等着…</string>
+    <string name="fallback_note">我可能没问对，去叫个人来帮你</string>
+
+    <string name="notify_channel_name">床边值守</string>
+    <string name="notify_title">替你开口 · 正在值守</string>
+
+    <!-- ============ 方言（见 DialectPickerActivity）============
+         文案是照着「对面可能是不识字的老人」写的：
+         动词用「点」和「听」，不用「选择」「设置」「配置」这类词；
+         按钮说清楚点下去会发生什么（「开始用」），不说「确定」。 -->
+    <string name="dialect_picker_title_first">这位老人平时说哪种话？</string>
+    <string name="dialect_picker_title_change">换成哪种话？</string>
+    <string name="dialect_picker_sub_first">点一下听听，哪句像他平时说的就选哪句</string>
+    <string name="dialect_picker_sub_change">点一下试听</string>
+    <string name="dialect_picker_confirm_first">就是这种，开始用</string>
+    <string name="dialect_picker_confirm_change">就用这种</string>
+    <string name="dialect_picker_back">返回，不改了</string>
+    <string name="dialect_play_hint">点一下试听</string>
+    <string name="dialect_selected_fmt">已选：%1$s</string>
+    <string name="dialect_missing">这一种的声音还没准备好，先选别的</string>
+
+    <!-- 主界面上那行「随时能改」的入口。刻意写全「这台设备讲的是」，
+         而不是只写方言名 —— 老人看到五个字不知道那是什么。 -->
+    <string name="dialect_bar_fmt">这台设备讲的是：%1$s　▸</string>
+    <string name="dialect_plain">普通话</string>
+</resources>

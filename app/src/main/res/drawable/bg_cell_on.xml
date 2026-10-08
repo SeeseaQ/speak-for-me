@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  方言格子：已选中。
+  描边从 2dp 加到 4dp、颜色换成 accent、底色也提亮一档 ——
+  三处同时变，是为了让「选中」这件事在**余光里也能看出来**：
+  老人往往不会盯着屏幕看，边框细一点他就分不出选没选上。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/surface_on" />
+    <stroke android:width="4dp" android:color="@color/accent" />
+    <corners android:radius="16dp" />
+</shape>

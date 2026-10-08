@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_dim</item>
+        <item name="colorAccent">@color/accent</item>
+    </style>
+
+    <!-- ⚠️ 这些 style 里刻意**不放** android:layout_* ——
+         layout 参数是父容器在 inflate 时通过 generateLayoutParams(attrs) 取的，
+         放进 style 里不保证被解析到；缺了会在**真机运行时**抛
+         "You must supply a layout_width attribute"（编译、Lint、静态检查全都查不出）。
+         尺寸一律显式写在使用它的 view 上。2026-10-05 真机崩溃后定的规矩。 -->
+
+    <!-- 设置页的表单样式（只管视觉） -->
+    <style name="FieldLabel">
+        <item name="android:textColor">@color/text_dim</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="FieldInput">
+        <item name="android:background">@drawable/bg_card</item>
+        <!-- 注意：这里刻意不用 paddingHorizontal / paddingVertical ——
+             那两个属性是 API 26 才加的，而本工程 minSdk = 24（目标就是农村旧手机
+             Android 7.x）。用了会在真机上静默失效，输入框的文字会贴着卡片边。
+             这是 Android Lint 的 NewApi 检查抓出来的，编译器和自定义静态检查都漏。 -->
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColorHint">@color/text_dim</item>
+    </style>
+
+    <!-- 三个大键：只管视觉。宽 / 高 / 权重 / 间距全部写在布局上 -->
+    <style name="BigAnswerButton">
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">30sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:gravity">center</item>
+        <item name="android:lineSpacingExtra">6dp</item>
+        <!-- 兜底：符号一行 + 文字一行，文案别超过 2 个字（「再说一遍」在窄屏会折行，见 strings.xml） -->
+        <item name="android:maxLines">2</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+</resources>
