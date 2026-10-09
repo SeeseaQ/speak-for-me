@@ -27,12 +27,15 @@ import com.speakforme.app.core.AnswerJudge
 import com.speakforme.app.core.CareEvent
 import com.speakforme.app.core.CarePlan
 import com.speakforme.app.core.ConvergenceEngine
+import com.speakforme.app.core.FaceGesture
+import com.speakforme.app.core.GestureAnswer
 import com.speakforme.app.core.Need
 import com.speakforme.app.core.Question
 import com.speakforme.app.core.QuestionBank
 import com.speakforme.app.core.Report
 import com.speakforme.app.core.Turn
 import com.speakforme.app.databinding.ActivityMainBinding
+import com.speakforme.app.face.FaceChannel
 import com.speakforme.app.service.BedsideService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,11 +48,16 @@ import java.io.File
 /**
  * 床边端主界面 —— 产品本体。
  *
- * 交互设计目标是**两条回答通道并列，哪条方便用哪条**：
- *   ① **应一声** —— 脑卒中后失语的人多数仍能发出「嗯」这类非言语声音，见 [VoiceAnswer]
- *   ② **按屏幕上的三个大键** —— 手还能动的人走这条，它同时是没网 / 没 Key / 识别失败时的底线通道
- *   两条**同时在跑**，谁先到算谁的；按键永远优先，也永远关不掉（见 [InputMode]）。
- *   ⚠️ 「点头 / 摇头」这条视觉通道**还没做**，见 README 第九节。
+ * 交互设计目标是**多条回答通道并列，哪条能用用哪条**：
+ *   ① **按屏幕上的三个大键** —— 手还能动的人走这条，它同时是没网 / 没 Key / 识别失败时的底线通道
+ *   ② **应一声** —— 脑卒中后失语的人多数仍能发出「嗯」这类非言语声音，见 [VoiceAnswer]
+ *   ③ **点头 / 眨眼** —— 手不能动、也发不出声的人走这条，见 [FaceChannel]
+ *   三条**同时在跑**，谁先到算谁的；按键永远优先，也永远关不掉（见 [InputMode]）。
+ *
+ * ★ 为什么只做这三条，不做接触式开关（捏手、咬开关那种）：
+ *   那些都要**专用外设**，而我们的设备就是家里那台闲置旧手机（见 minSdk 24 那条注释）。
+ *   这三条里，按键要触摸屏、声音要麦克风、面部要前置摄像头 —— 一台千元机全都有。
+ *   ⇒ 通道的选择标准不是「能识别多少种动作」，是「**不用再买任何东西**」。
  *
  * 三条从护理常识来的硬约束，写死在流程里：
  *   ① **不催**。到点只把提示文字软下来（「不着急，我等着…」），不响铃、不重播、不倒计时。
@@ -75,6 +83,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var b: ActivityMainBinding
     private lateinit var speaker: Speaker
     private lateinit var voice: VoiceAnswer
+
+    /**
+     * 面部通道（点头 / 摇头 / 眨眼）。
+     *
+     * ★ 为什么是可空而不是 lateinit：
+     *   它**随时可能用不了** —— 没权限、摄像头被别的应用占着、模型加载失败。
+     *   lateinit 会逼着每处调用先判断"初始化过没有"，而这个类想表达的
+     *   本来就不是"有没有这个对象"，是"**这条通道此刻通不通**"。
+     *   用 `?.` 一路安全调用，正好和「按键永远兜底」这条不变式对得上。
+     */
+    private var face: FaceChannel? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var engine = ConvergenceEngine()
@@ -101,6 +120,18 @@ class MainActivity : AppCompatActivity() {
 
     /** 上一问听到的原话（语音应答用）。显示在提示行里，让护工一眼看出识别对不对。 */
     private var lastHeard: String? = null
+
+    /**
+     * 上一问看到的动作（面部应答用），比如「点了点头」。
+     *
+     * ⚠️ 和 [lastHeard] **互斥** —— 设了一个就清掉另一个。
+     *    两个都留着的话，提示行会冒出「听到「嗯」· 看到他点了点头」这种
+     *    自相矛盾的话，而实际上只发生了一件事。
+     */
+    private var lastSaw: String? = null
+
+    /** 面部通道用不了的提示只说一次 —— 每一问都弹一次会变成噪音。 */
+    private var faceUnavailableNotified = false
 
     private var recorder: WavRecorder? = null
     private var askedPerms = false
@@ -171,6 +202,15 @@ class MainActivity : AppCompatActivity() {
 
         speaker = Speaker(this)
         voice = VoiceAnswer(this)
+        // 无条件建：构造本身几乎不花东西（模型是第一次 startListening 才加载）。
+        // 真源判断留给 armWaiters —— 那里读的是 Config.channels.face，
+        // 家属在设置里改了通道之后不用重建 Activity 也能生效。
+        face = FaceChannel(
+            context = this,
+            lifecycleOwner = this,
+            onGesture = { g -> onFaceGesture(g) },
+            onAvailabilityChanged = { ok, reason -> onFaceAvailability(ok, reason) },
+        )
         bindClicks()
         BedsideService.start(this)
 
@@ -221,12 +261,15 @@ class MainActivity : AppCompatActivity() {
         isVisible = false
         // 界面不可见就别听了 —— 床边设备可能被家属拿起来，不该在没人看着时开着麦克风
         voice.cancel()
+        // 摄像头同理，而且更该关：它比麦克风更有"被盯着"的感觉，也更费电
+        face?.stopListening()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         speaker.shutdown()
         voice.cancel()
+        face?.release()
         recorder?.stop()
         scope.cancel()
     }
@@ -272,8 +315,10 @@ class MainActivity : AppCompatActivity() {
         resultAudio = null
         resultNeedId = null
         lastHeard = null
+        lastSaw = null
         careNote = ""
         voice.cancel()
+        face?.stopListening()
         phase = Phase.ASKING
         startedAt = System.currentTimeMillis()
         b.resultGroup.visibility = View.GONE
@@ -388,6 +433,10 @@ class MainActivity : AppCompatActivity() {
         b.tvHint.text = hintText()
 
         voice.listen { j -> if (e == epoch) onVoiceJudged(j) }
+        // 面部通道与声音**并列**开着，谁先答算谁的 —— 跟声音与按键的关系完全一样。
+        // ⚠️ 起不来就静默跳过：不弹框、不打断老人。这条通道可有可无，
+        //    而"点不了头"这件事不该让正在等答案的人先处理一个错误提示。
+        if (Config.channels.face) face?.startListening()
 
         b.tvHint.postDelayed({
             if (e != epoch || phase != Phase.ASKING) return@postDelayed
@@ -405,6 +454,7 @@ class MainActivity : AppCompatActivity() {
         val q = current ?: return
         if (phase != Phase.ASKING) return
         voice.cancel() // 已经有人作答了，别再听
+        face?.stopListening() // 同上 —— 也别再看了
         epoch++ // 让所有等待回调失效
         engine.answer(q, a)
         step()
@@ -421,6 +471,7 @@ class MainActivity : AppCompatActivity() {
     private fun onVoiceJudged(j: AnswerJudge.Judgement) {
         if (phase != Phase.ASKING || current == null) return
         lastHeard = j.heard
+        lastSaw = null // 二选一：这一轮他是靠声音答的
 
         if (j.answer == Answer.REPEAT) {
             b.tvHint.text = "他说「${j.heard}」，再说一遍"
@@ -438,14 +489,67 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
+     * 他做了一个面部动作，判定层已经把它解成 是 / 不是（见 [GestureAnswer]）。
+     *
+     * ★ 和声音那条路**结构完全一样**：先照实说他是怎么做出来的，再当一次正常作答。
+     *   走的是同一个 [onAnswer]，所以按键 / 声音 / 面部三条路对下游引擎完全等价 ——
+     *   引擎不需要知道答案是从哪种通道来的。
+     *
+     * ⚠️ 照实说是为了复核。写「已收到」等于把唯一能核对的那条线索藏起来 ——
+     *    家属就在床边，他一眼能看出「他是真点头了，还是设备看错了」。
+     */
+    private fun onFaceGesture(g: FaceGesture) {
+        if (phase != Phase.ASKING || current == null) return
+        val what = GestureAnswer.describe(g)
+        lastSaw = what
+        lastHeard = null // 二选一：这一轮他是靠动作答的
+        b.tvHint.text = "看到他$what"
+        onAnswer(GestureAnswer.of(g))
+    }
+
+    /**
+     * 面部通道能不能用变了（[FaceChannel] 在起不来 / 中途被抢走时回调）。
+     *
+     * ⚠️ 两条纪律：
+     *   ① **只提示一次** —— 每一问都弹一次会变成噪音。
+     *   ② **只用 toast，绝不弹框** —— 它本来就是可有可无的第二路，
+     *      起不来时按键和声音照常。为此打断正在等答案的老人是得不偿失的。
+     */
+    private fun onFaceAvailability(available: Boolean, reason: String?) {
+        if (available) {
+            faceUnavailableNotified = false
+            return
+        }
+        if (faceUnavailableNotified) return
+        faceUnavailableNotified = true
+        toast("点头 / 眨眼这条通道这次用不了：${reason ?: "原因不明"}。按键和声音不受影响。")
+    }
+
+    /**
      * 提示行。把上一问听到的原话带上，护工一眼能看出识别对不对。
      *
      * ★ 只提示**现在真的走得通**的那条路：配置成只用按键、或者没填 Key（识别要上云）时，
      *   就别再说「应一声」了 —— 老人对着一条没反应的路使劲，比不提示更糟。
+     *   ⚠️ 反过来也成立：**面部通道开着就必须提它**。否则提示行等于亲口否认了一条
+     *      真的走得通的路，而只会点头的人会因此以为只能动手。
      */
     private fun hintText(): String {
-        val base = if (Config.voiceUsable) getString(R.string.hint_answers)
-                   else getString(R.string.hint_touch_only)
+        // 上一轮如果是靠动作答的，这句里就不必再提动作了 —— 前半句「看到他…」已经证明了它在用
+        val withFace = Config.channels.face && lastSaw == null
+        val base = getString(
+            when {
+                // 联网：听得懂他说的是什么词 —— 最好的情况
+                Config.voiceUsable -> if (withFace) R.string.hint_answers_face else R.string.hint_answers
+                // 没联网但还开着麦克风：本地只数得出"哼了几声"（见 VoicePulseDetector）。
+                // ⚠️ 这里必须和「只用按键」区分开 —— 后者会让一个本来哼一声就能答的人
+                //    以为只能用手，而这正是这条通道存在的意义。
+                Config.pulseUsable -> if (withFace) R.string.hint_pulse_face else R.string.hint_pulse
+                withFace -> R.string.hint_face
+                else -> R.string.hint_touch_only
+            }
+        )
+        // 二选一（见 lastSaw 的注释）：上一轮是哪一路答的，就只说那一路
+        lastSaw?.let { return "看到他$it · $base" }
         return lastHeard?.let { "听到「$it」 · $base" } ?: base
     }
 
@@ -751,6 +855,10 @@ class MainActivity : AppCompatActivity() {
         this, Manifest.permission.RECORD_AUDIO
     ) == PackageManager.PERMISSION_GRANTED
 
+    private fun hasCamera(): Boolean = ContextCompat.checkSelfPermission(
+        this, Manifest.permission.CAMERA
+    ) == PackageManager.PERMISSION_GRANTED
+
     private fun requestMissingPermissions(force: Boolean = false) {
         // 档位变了就再问一次：用户刚在设置里给这台设备开了语音通道，权限得跟上
         // ⚠️ 这里比对的是 `channels`（真源）而不是 `inputMode`（兼容字段）——
@@ -762,6 +870,10 @@ class MainActivity : AppCompatActivity() {
         val want = ArrayList<String>()
         // ★ 只用按键的档位不申请麦克风 —— 给说不出话的人装，却弹一个录音权限，是错的
         if (Config.channels.voice && !hasMic()) want.add(Manifest.permission.RECORD_AUDIO)
+        // 面部通道要摄像头。同样只在勾了它的时候才要 —— 不勾就不弹无关的权限。
+        // ⚠️ 顺序上排在录音后面：摄像头比麦克风更敏感，家属看到两个一起弹时，
+        //    至少"录音"这条他刚才在通道页上见过（见 ChannelPickerActivity 的说明）。
+        if (Config.channels.face && !hasCamera()) want.add(Manifest.permission.CAMERA)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val notify = "android.permission.POST_NOTIFICATIONS"
             if (ContextCompat.checkSelfPermission(this, notify) != PackageManager.PERMISSION_GRANTED) {

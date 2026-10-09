@@ -10,8 +10,12 @@ import com.speakforme.app.Config
 import com.speakforme.app.cloud.Bailian
 import com.speakforme.app.core.Answer
 import com.speakforme.app.core.AnswerJudge
+import com.speakforme.app.core.VoicePulse
+import com.speakforme.app.core.VoicePulseAnswer
+import com.speakforme.app.core.VoicePulseDetector
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * 在提问的等待窗口里听老人应一声。
@@ -77,7 +81,11 @@ class VoiceAnswer(context: Context) {
      */
     fun listen(onJudged: (AnswerJudge.Judgement) -> Unit) {
         if (!Config.inputMode.usesVoice) return // 这台设备配成了「只用按键」
-        if (!Config.cloudEnabled) return // 没有识别能力，别白开麦克风
+        // ★ 2026-10-10 去掉了一条 `if (!Config.cloudEnabled) return`。
+        //   原来没有识别能力就整条声音通道都不开 —— 等于把农村那台没联网、
+        //   没填 Key 的旧手机上「不用手也能答」这件事整个否掉了。
+        //   现在录的时候顺手把电平喂给 [VoicePulseDetector]，"哼一声 / 哼两声"
+        //   完全在本地就能认出来（只看音量包络，不认识内容）。
         if (!hasMic()) return // 没权限就别起轮次 —— 每轮都起不来会变成空转到天荒地老
 
         cancel()
@@ -110,7 +118,27 @@ class VoiceAnswer(context: Context) {
     private fun round(ctx: Context, myGen: Int, onJudged: (AnswerJudge.Judgement) -> Unit): Boolean {
         val file = File(ctx.cacheDir, "voice_answer.wav")
         val r = WavRecorder(file)
-        if (!r.start(ROUND_MAX_MS, ROUND_SILENCE_MS, ROUND_NO_SPEECH_MS)) return false
+
+        // ★ 哼声这条子路：录的同时把每帧电平喂给判定器。
+        //   它数的是"哼了几声"，不是"说了什么" —— 所以**不需要识别能力**。
+        //   ⚠️ 只在没有识别能力时才启用：有网时识别给的信息更细
+        //      （"嗯"和"嗯嗯"都在 AnswerJudge 的词表里），不该退化成"靠数声数猜" ——
+        //      那种退化会把「嗯嗯」（是）听成「两声」（不是），方向正好相反。
+        val wantPulse = !Config.cloudEnabled
+        val detector = VoicePulseDetector()
+        val pulse = AtomicReference<VoicePulse?>(null)
+
+        val started = r.start(
+            maxMillis = ROUND_MAX_MS,
+            silenceStopMillis = ROUND_SILENCE_MS,
+            noSpeechMillis = ROUND_NO_SPEECH_MS,
+            onLevel = { now, peak ->
+                if (wantPulse && pulse.get() == null) {
+                    detector.onLevel(now, peak)?.let { pulse.set(it) }
+                }
+            },
+        )
+        if (!started) return false
         rec = r
 
         // 等它自己停：说完静音就停，一直没人说话也会在 ROUND_NO_SPEECH_MS 之后停
@@ -127,8 +155,28 @@ class VoiceAnswer(context: Context) {
         }
         if (rec === r) rec = null
         if (stopRequested || gen.get() != myGen) return false
+
+        // ★ 先看哼声这条子路判出来没有 —— 判出来了就**省下这一笔识别**。
+        //   哼一声本来就没有词，识别也认不出任何文本；能认的是"数了几声"，
+        //   而那件事在本地已经做完了。
+        pulse.get()?.let { p ->
+            val judged = AnswerJudge.Judgement(
+                answer = VoicePulseAnswer.of(p),
+                heard = VoicePulseAnswer.describe(p),
+                confident = VoicePulseAnswer.confident(p),
+            )
+            main.post {
+                if (!stopRequested && gen.get() == myGen) onJudged(judged)
+            }
+            return true
+        }
+
         // null = 这一轮没人说话。不是错误，是常态 —— 直接换下一轮，不花任何识别费用。
         if (out == null || !out.exists() || out.length() < MIN_WAV_BYTES) return false
+
+        // 走到这里说明要真的送识别了。没有识别能力就到此为止 ——
+        // 这一轮的结论只能是"没听出来"，交给下一轮重新等（不猜、不默认）。
+        if (!Config.cloudEnabled) return false
 
         val text = try {
             Bailian.asr(out.readBytes())

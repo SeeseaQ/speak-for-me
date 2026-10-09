@@ -133,7 +133,7 @@ class SettingsActivity : AppCompatActivity() {
         b.etWait.setText(Config.waitSeconds.toString())
         b.etElder.setText(Config.elderName)
         b.etChild.setText(Config.childName)
-        b.swVoice.isChecked = Config.inputMode.usesVoice
+        b.swVoice.isChecked = Config.channels.voice
         b.swCare.isChecked = Config.careRemind
 
         // 存着的方言若不在实测可用列表里（老版本遗留 / 手改过），就落回「不讲方言」，
@@ -163,7 +163,13 @@ class SettingsActivity : AppCompatActivity() {
             ?: Config.waitSeconds
         Config.elderName = b.etElder.text.toString().trim().ifBlank { Config.elderName }
         Config.childName = b.etChild.text.toString().trim().ifBlank { Config.childName }
-        Config.inputMode = if (b.swVoice.isChecked) InputMode.BOTH else InputMode.TOUCH_ONLY
+        // 🔴 必须走 setChannels，不能直接写 inputMode。
+        //    两个字段描述同一件事、又都会被写盘，而 load() 里以能力位（K_CH_VOICE）为准。
+        //    直接写 inputMode 的话，家属在这里关掉「也听老人应一声」，
+        //    只改到了旧布尔（K_VOICE_ANSWER），能力位仍是旧的 true ——
+        //    **重启后麦克风又自己开回来了，还会去申请录音权限**。
+        //    face 必须原样带过去（copy），否则家属选的摄像头通道会被这一下悄悄抹掉。
+        Config.setChannels(Config.channels.copy(voice = b.swVoice.isChecked))
         Config.careRemind = b.swCare.isChecked
         Config.save(this)
     }
@@ -199,11 +205,14 @@ class SettingsActivity : AppCompatActivity() {
                 .append(" 吃得下，现在音色填的是 ").append(Config.ttsVoice)
                 .append("，请求会被服务端拒。\n")
         }
+        // 诊断行必须读**能力位**，不是 inputMode —— 两者一旦脱节，
+        // 这行就会变成「显示关了、实际还开着」，把唯一能核对的地方也弄脏。
+        val faceBit = if (Config.channels.face) " + 点头 / 眨眼" else ""
         append("回答方式  ").append(
             when {
-                !Config.inputMode.usesVoice -> "只用按键（麦克风不启动、不申请录音权限）"
-                !Config.cloudEnabled -> "应一声 + 按键（没填 Key，应声暂不生效）"
-                else -> "应一声 + 按键（哪样方便用哪样）"
+                !Config.channels.voice -> "只用按键$faceBit（麦克风不启动、不申请录音权限）"
+                !Config.cloudEnabled -> "哼一声 + 按键$faceBit（没填 Key，走本地数声数）"
+                else -> "应一声 + 按键$faceBit（哪样方便用哪样）"
             }
         ).append('\n')
         append("护理提醒  ").append(

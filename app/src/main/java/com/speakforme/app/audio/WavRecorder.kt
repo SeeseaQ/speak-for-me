@@ -61,12 +61,18 @@ class WavRecorder(private val outFile: File) {
      * @param silenceStopMillis 出现过人声之后，静音多久算说完
      * @param noSpeechMillis    一直没人出声时等多久放弃。0 = 不限（手动录音用）。
      *                          只在**还没出现过人声**时计时，所以不会把说了一半的话截断。
+     * @param onLevel           每算出一帧电平就回调一次（毫秒时间戳, 峰值）。
+     *                          给 `core/VoicePulseDetector` 数"哼了几声"用 ——
+     *                          ★ 它拿的是**电平**不是音频，所以那条路完全在本地，
+     *                          不需要联网、不需要识别、不花一分钱。
+     *                          ⚠️ 回调在**录音线程**上执行，别在里面碰界面。
      */
     @SuppressLint("MissingPermission")
     fun start(
         maxMillis: Long = 20000L,
         silenceStopMillis: Long = 2200L,
-        noSpeechMillis: Long = 0L
+        noSpeechMillis: Long = 0L,
+        onLevel: ((nowMs: Long, peak: Int) -> Unit)? = null,
     ): Boolean {
         if (running) return false
         val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
@@ -125,6 +131,8 @@ class WavRecorder(private val outFile: File) {
                     heardVoice = true
                     lastVoiceAt = now
                 }
+                // 把电平递给哼声判定器（可空）—— 它只需要"响不响"，不需要音频内容
+                onLevel?.invoke(now, peak)
 
                 var j = 0
                 for (i in 0 until n) {

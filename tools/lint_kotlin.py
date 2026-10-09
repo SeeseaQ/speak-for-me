@@ -82,6 +82,64 @@ def strip_code(src: str) -> str:
     return "".join(out)
 
 
+def code_mask_keep_lines(src: str) -> str:
+    """把注释 / 字符串字面量换成空格，**但保留换行** —— 目的是能按行号报错。
+
+    ⚠️ 为什么不直接用 [strip_code]：它把块注释和字符串（连同里面的换行）整个删掉，
+       行号会整体前移，报出来的位置是错的。第 9 条检查要精确到行，所以另起一个。
+    """
+    out = list(src)
+    i, n = 0, len(src)
+    state = "code"  # code | line_comment | block_comment | str | char | raw_str
+    while i < n:
+        c = src[i]
+        nxt = src[i + 1] if i + 1 < n else ""
+        if state == "code":
+            if c == "/" and nxt == "/":
+                out[i] = out[i + 1] = " "; state = "line_comment"; i += 2; continue
+            if c == "/" and nxt == "*":
+                out[i] = out[i + 1] = " "; state = "block_comment"; i += 2; continue
+            if src[i:i + 3] == '"""':
+                out[i] = out[i + 1] = out[i + 2] = " "; state = "raw_str"; i += 3; continue
+            if c == '"':
+                out[i] = " "; state = "str"; i += 1; continue
+            if c == "'":
+                out[i] = " "; state = "char"; i += 1; continue
+            i += 1; continue
+        # 以下都进了注释 / 字符串：逐字换成空格，但 🔴 换行必须留着，否则行号漂移
+        if c != "\n":
+            out[i] = " "
+        if state == "line_comment":
+            if c == "\n":
+                state = "code"
+            i += 1; continue
+        if state == "block_comment":
+            if c == "*" and nxt == "/":
+                out[i] = out[i + 1] = " "; state = "code"; i += 2; continue
+            i += 1; continue
+        if state == "raw_str":
+            if src[i:i + 3] == '"""':
+                out[i] = out[i + 1] = out[i + 2] = " "; state = "code"; i += 3; continue
+            i += 1; continue
+        if state == "str":
+            if c == "\\":
+                if i + 1 < n:
+                    out[i + 1] = " "
+                i += 2; continue
+            if c == '"':
+                state = "code"
+            i += 1; continue
+        if state == "char":
+            if c == "\\":
+                if i + 1 < n:
+                    out[i + 1] = " "
+                i += 2; continue
+            if c == "'":
+                state = "code"
+            i += 1; continue
+    return "".join(out)
+
+
 def check_balance(path: Path, src: str):
     code = strip_code(src)
     pairs = {")": "(", "]": "[", "}": "{"}
@@ -372,6 +430,37 @@ def check_style_layout_params():
                  % (refs, len(styles)))
 
 
+def check_channel_writes(main_kt):
+    """第 9 条：改「老人用哪几路回答」不许绕过 Config.setChannels。
+
+    🔴 为什么必须拦（2026-10-10 真机前自查抓到的真事）：
+       `Config.inputMode` 与 `Config.channels` 描述的是同一件事，两个都会被 save() 写盘，
+       而 load() 是**以能力位 K_CH_VOICE / K_CH_FACE 为准**的。
+       SettingsActivity 原来写的是 `Config.inputMode = if (...) BOTH else TOUCH_ONLY`，
+       于是家属在设置页关掉「也听老人应一声」时只改到旧布尔（K_VOICE_ANSWER），
+       能力位仍是 true ⇒ **重启后麦克风自己又开回来，还会去申请录音权限**。
+       更狠的是它还会把家属选的摄像头通道一起抹掉。
+
+       这类「两个字段脱节」单测抓不到（Config 依赖 Context，JVM 测试里没有 Robolectric），
+       只能在这里拦。见 EXPERIMENTS.md §13。
+    """
+    hits = 0
+    for f in main_kt:
+        if f.name == "Config.kt":
+            continue  # 定义处自己当然要写这两个字段
+        masked = code_mask_keep_lines(f.read_text(encoding="utf-8"))
+        for m in re.finditer(r'\bConfig\.(inputMode|channels)\s*=(?!=)', masked):
+            line = masked[:m.start()].count("\n") + 1
+            problems.append(
+                "%s:%d 直接给 Config.%s 赋值 —— 必须走 "
+                "Config.setChannels(Config.channels.copy(...))，"
+                "否则能力位与 inputMode 脱节（重启后会被旧值覆盖）"
+                % (f.name, line, m.group(1)))
+            hits += 1
+    if not hits:
+        notes.append("通道能力（inputMode / channels）全部经 Config.setChannels 改写")
+
+
 def main():
     main_kt = sorted(SRC.rglob("*.kt"))
     test_kt = sorted(TEST_SRC.rglob("*.kt"))
@@ -480,6 +569,11 @@ def main():
     if len(problems) == comment_bad:
         notes.append("所有文件的块注释嵌套都平衡（%d 个）" % len(all_kt))
 
+    # ---- 9：通道能力不许绕过 setChannels ----
+    # 加这一条的原因见 check_channel_writes 的 docstring：能力位与 inputMode
+    # 一旦脱节，现象是「家属明明关掉了，重启后又自己开回来」—— 单测抓不到。
+    check_channel_writes(main_kt)
+
     print("—" * 62)
     for n in notes:
         print("  · " + n)
@@ -488,10 +582,10 @@ def main():
         print("❌ 发现 %d 个问题：" % len(problems))
         for p in problems:
             print("   " + p)
-        print("\n⚠️ 注意：这只查了括号 / 包名 / 资源引用 / 组件声明 / 块注释嵌套 —— "
+        print("\n⚠️ 注意：这只查了括号 / 包名 / 资源引用 / 组件声明 / 块注释嵌套 / 通道写入路径 —— "
               "类型错误、方法签名错这类问题它查不出来，最终仍需真机编译验证。")
         sys.exit(1)
-    print("✅ 静态自检通过（括号平衡 / 包名匹配 / 资源引用 / 组件声明 / 块注释嵌套）")
+    print("✅ 静态自检通过（括号平衡 / 包名匹配 / 资源引用 / 组件声明 / 块注释嵌套 / 通道写入路径）")
     print("⚠️ 但「自检通过」不等于「能编译」—— 类型和签名错误只有真编译器能发现。")
 
 

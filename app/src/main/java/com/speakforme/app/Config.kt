@@ -25,14 +25,18 @@ import android.content.Context
  *   · 有的病人只剩眼球能控制（那只能靠面部——但它最难，误判代价最大）。
  * 硬塞成枚举会立刻爆炸（3 个能力 = 8 种组合），而且漏掉「三样都行」这种最常见的情况。
  *
- * ⚠️ 所以**外观上仍然保留两档**（界面不改、老的 SharedPreferences 照读），
- *    但内部改成三个布尔 —— 见 [Config.touchOk] / [Config.voiceOk] / [Config.faceOk]。
+ * ⚠️ 所以**外观上仍然保留两档**（老的 SharedPreferences 照读），
+ *    但内部改成三个布尔 —— 见 [Config.channels] 的 `touch` / `voice` / `face`。
  *    这样界面只需要问三个是非题，不需要家属理解「组合」这个概念。
  *
  * ⚠️ 与 [InputMode] 的区别（别混）：
- *    [InputMode] 管的是**配置**（家属说这个人能用哪几路）；
- *    `voiceUsable` / `faceUsable` 管的是**此刻真的能用吗**（还要叠加网络、Key、摄像头权限）。
+ *    [InputMode] 是**从能力位反推出来的只读快照**（`channels.voice` 为真就是 BOTH），
+ *    真源是 [Config.channels]；`voiceUsable` / `pulseUsable` / `faceUsable`
+ *    管的是**此刻真的能用吗**（还要叠加网络、Key、摄像头权限）。
  *    界面提示与权限申请以后者为准 —— 免得让老人对着一条走不通的路使劲。
+ * 🔴 **写配置一律走 [Config.setChannels]**：这两个字段都会被写盘，而 [Config.load]
+ *    以能力位为准。直接写 [InputMode] 只会改到旧布尔，能力位留着旧值 ——
+ *    现象是「家属明明关掉了，重启后又自己开回来」。
  */
 enum class InputMode {
     /** 两条都能用：能出声就应一声，不方便就按屏幕。默认。 */
@@ -285,13 +289,27 @@ object Config {
     val voiceUsable: Boolean get() = channels.voice && cloudEnabled
 
     /**
+     * 「哼一声 / 哼两声」这条子路此刻能用吗（2026-10-10 新增）。
+     *
+     * ★ 为什么不并进 [voiceUsable]：
+     *   那个字段回答的是「**能听懂他说了什么词**吗」—— 那件事要联网。
+     *   而"哼了几声"是**纯本地**的（只看音量包络，不认识内容，
+     *   见 `core/VoicePulseDetector`）。
+     *   两者条件正好**互补**：联网时装了识别就不再数声数（免得把「嗯嗯」听成两声），
+     *   不联网时数声数反而成了唯一还走得通的那条路。
+     *
+     * ⚠️ 它只管**配置意愿**；麦克风权限在 MainActivity 那边另判。
+     */
+    val pulseUsable: Boolean get() = channels.voice && !cloudEnabled
+
+    /**
      * 面部（点头 / 眨眼）这条通道**此刻真的能用**吗（2026-10-09 新增）。
      *
      * ⚠️ 它的门槛比语音低（不用网络、不花钱），但**必须家属在首启时明确同意**：
      *    摄像头是隐私敏感项，而且这是「设备盯着病人看」——
      *    不能因为"技术上能做"就默认打开。
      * ⚠️ 这里只反映**配置意愿**；摄像头权限有没有、画面拿不拿得到，
-     *    由 `face/FaceResponder` 自己判断并在失败时静默降级（不影响另外两路）。
+     *    由 `face/FaceChannel` 自己判断并在失败时静默降级（不影响另外两路）。
      */
     val faceUsable: Boolean get() = channels.face
 
