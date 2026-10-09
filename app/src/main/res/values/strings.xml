@@ -55,4 +55,31 @@
          而不是只写方言名 —— 老人看到五个字不知道那是什么。 -->
     <string name="dialect_bar_fmt">这台设备讲的是：%1$s　▸</string>
     <string name="dialect_plain">普通话</string>
+
+    <!-- ===== 通道选择页（首次启动问一次：「他能怎么回答你」）=====
+         文案与方言页同一套纪律：动词用「点」，不用「选择」「配置」；
+         每一条都写清楚「这个老人到底能不能做到」，而不是写通道的技术名。
+         ⚠️ 三路是**可叠加**的（勾任意组合），不是三选一 —— 文案不能暗示互斥。 -->
+    <string name="channel_title_first">他能怎么回答你？</string>
+    <string name="channel_sub_first">能用的都勾上，越多越好。以后想改去设置里改</string>
+    <string name="channel_confirm_first">就这些，开始用</string>
+
+    <!-- 按键那一项永远勾着、点不掉，所以文案要说明为什么 —— 不然家属会以为点坏了 -->
+    <string name="channel_touch_name">按屏幕上的键</string>
+    <string name="channel_touch_desc">他抬手能按到按钮就算。这一条一直开着，关不掉</string>
+
+    <string name="channel_voice_name">应一声</string>
+    <string name="channel_voice_desc">他能出声音（说「嗯」「要」这种也算）。要联网</string>
+    <string name="channel_voice_warn_nokey">还没填云端密钥，这条暂时用不了</string>
+
+    <string name="channel_face_name">点头、眨眼</string>
+    <string name="channel_face_desc">头能点或眼能闭就算。用摄像头看，不联网</string>
+    <string name="channel_face_warn_noperm">手机还没允许用摄像头</string>
+    <string name="channel_face_warn_unsupported">这台手机不支持，先用别的</string>
+
+    <!-- 底部固定提示：把「按键永远可用」这条产品不变式说出来 -->
+    <string name="channel_always_on">不管选了哪几条，屏幕上的键一直都能用</string>
+
+    <!-- 首次问摄像头权限前的一句说明（先讲用途再要权限） -->
+    <string name="channel_perm_rationale">要开摄像头才能看点头和眨眼。画面只在这台手机上算，不会传出去</string>
 </resources>

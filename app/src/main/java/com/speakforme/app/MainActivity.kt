@@ -106,7 +106,7 @@ class MainActivity : AppCompatActivity() {
     private var askedPerms = false
 
     /** 上次申请权限时的输入档位。档位变了（比如从「只用按键」改成两条通道）要重新问一次麦克风。 */
-    private var askedPermsFor: InputMode? = null
+    private var askedPermsFor: ChannelCapability? = null
     private var lockedByUs = false
     private var unlockedByUser = false
 
@@ -115,6 +115,26 @@ class MainActivity : AppCompatActivity() {
 
     /** 刚从方言选择页回来、且会话已经在跑 —— 见 [onResume]。 */
     private var replayAfterPick = false
+
+    /**
+     * 通道选择页的返回。
+     *
+     * ★ 顺序很关键：**先问「他能怎么回答你」，再问「讲哪种话」**。
+     *   理由是前者决定"这台设备以后怎么跟他对话"，是更根本的那个问题；
+     *   而方言页最后一句「就是这种，开始用」正是收尾的那句话。
+     *   反过来（先方言后通道）会让老人先听到一句普通话样本、以为要开始了，
+     *   结果又被拦去回答第二个问题。
+     *
+     * 这一趟回来之后才开始第二问（方言）。真正开场要等方言也定完 ——
+     * 见 [pickDialect] 里的 `sessionStarted`。
+     */
+    private val pickChannels = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        // 无论他怎么退出来，[ChannelPickerActivity] 都已经把选择写盘了
+        // （含"按返回键退出"这条路，见那一页的 onBackPressed）。
+        b.root.post { openDialectPicker(onboarding = true) }
+    }
 
     /**
      * 方言选择页的返回。
@@ -158,14 +178,26 @@ class MainActivity : AppCompatActivity() {
         //   为什么非要先问不可：不问的话老人听到的是默认普通话，
         //   而他说了一辈子的那种话一句都没响过 —— 这个产品最核心的那件事就没发生。
         //   已经定过的（**包含「我就要普通话」这种明确选择**）直接开场，不再打扰。
-        if (Config.dialectChosen) {
-            sessionStarted = true
-            startSession()
-            // 屏幕固定放在开场之后：引导阶段先别锁，免得他卡在选择页上出不去
-            if (Config.lockTask) b.root.post { tryLockTask() }
-        } else {
-            b.root.post { openDialectPicker(onboarding = true) }
+        //
+        // ★ 首次引导的完整顺序（2026-10-09 加通道那一步）：
+        //     ① 「他能怎么回答你」（通道）→ ②「他平时说哪种话」（方言）→ ③ 开场
+        //   ① 在前，因为它更根本：它决定这台设备**怎么跟他对话**；
+        //   而 ② 的确认按钮「就是这种，开始用」天然就是收尾那句话。
+        if (!Config.channelsChosen) {
+            // 首次：从通道开始走完整条引导链
+            b.root.post { pickChannels.launch(ChannelPickerActivity.intent(this)) }
+            return
         }
+        if (!Config.dialectChosen) {
+            // 通道定过、方言还没定（比如从老版本升上来）：直接进方言那一问
+            b.root.post { openDialectPicker(onboarding = true) }
+            return
+        }
+
+        sessionStarted = true
+        startSession()
+        // 屏幕固定放在开场之后：引导阶段先别锁，免得他卡在选择页上出不去
+        if (Config.lockTask) b.root.post { tryLockTask() }
     }
 
     override fun onResume() {
@@ -721,12 +753,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun requestMissingPermissions(force: Boolean = false) {
         // 档位变了就再问一次：用户刚在设置里给这台设备开了语音通道，权限得跟上
-        if (askedPerms && !force && askedPermsFor == Config.inputMode) return
+        // ⚠️ 这里比对的是 `channels`（真源）而不是 `inputMode`（兼容字段）——
+        //    两个字段描述同一件事，但 channels 能表达"三路任意组合"。
+        //    用 inputMode 的话，从"按键+语音"改成"按键+语音+面部"时它没变，权限就不会补问。
+        if (askedPerms && !force && askedPermsFor == Config.channels) return
         askedPerms = true
-        askedPermsFor = Config.inputMode
+        askedPermsFor = Config.channels
         val want = ArrayList<String>()
         // ★ 只用按键的档位不申请麦克风 —— 给说不出话的人装，却弹一个录音权限，是错的
-        if (Config.inputMode.usesVoice && !hasMic()) want.add(Manifest.permission.RECORD_AUDIO)
+        if (Config.channels.voice && !hasMic()) want.add(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val notify = "android.permission.POST_NOTIFICATIONS"
             if (ContextCompat.checkSelfPermission(this, notify) != PackageManager.PERMISSION_GRANTED) {

@@ -64,7 +64,8 @@ tools/build_voice_pack.py   →   app/src/main/assets/voice/<md5>.mp3
   免得老人对着一条没反应的路使劲。
 
 ⚠️ 它依赖云端识别，所以**没填 API Key 或断网时不生效** —— 这正是「按键必须永远可用」的原因。
-⚠️ 方案书里画的「**点头 / 摇头**」是**视觉**通道，还没做 —— 见第九节的诚实边界。
+✅ **点头 / 摇头 / 眨眼**（视觉通道）已于 2026-10-09 实现，见第十一节 ——
+   **算法层与接线层已完成、单测全绿，但真机链路尚未验证**。
 
 ---
 
@@ -78,13 +79,19 @@ speak-for-me/
 │   ├── MainActivity.kt           患者侧界面：提问 → 三键作答 → 结论 → 发送
 │   ├── SettingsActivity.kt       设置页：填 Key / 音色 / 预生成 / 诊断
 │   ├── DialectPickerActivity.kt  ★ 方言选择页（首次启动自动弹 + 主界面顶部随时可改）
+│   ├── ChannelPickerActivity.kt  ★ **通道选择页「他能怎么回答你」**（只在首次启动弹一次）
 │   ├── core/
 │   │   ├── Model.kt              Need / Question / Answer 三个数据类
 │   │   ├── QuestionBank.kt       ★ 离线题库：21 个需求 + 25 个问题 + 概率表 + `speakables`
 │   │   ├── ConvergenceEngine.kt  ★ 收敛引擎（贝叶斯 + 信息增益）
 │   │   ├── AnswerJudge.kt        ★ 把「应一声」判成 是/不是/再说一遍（纯 Kotlin，可单测）
+│   │   ├── FaceGestureDetector.kt ★ **面部动作判定层**：状态→事件（纯 Kotlin，可单测）
 │   │   ├── VoiceText.kt          ★ 压平语调（句尾「？」→「。」）—— **只此一处实现**
 │   │   └── Report.kt             把收敛过程写成给照护者看的一段话
+│   ├── face/                     ★ **面部通道（2026-10-09 新增）**
+│   │   ├── FacePoseMath.kt       4×4 矩阵 → 头部姿态角 + blendshape → 眼闭分（纯函数，可单测）
+│   │   ├── FaceLandmarkerHelper.kt  MediaPipe 封装（薄，只有真机能验）
+│   │   └── FaceChannel.kt        CameraX 接线 + 生命周期（只在「等待应答」窗口开）
 │   ├── audio/
 │   │   ├── WavRecorder.kt        录音（静音自动停 / 无人声超时）
 │   │   ├── VoiceAnswer.kt        ★ 等待窗口里循环听老人应声 → 自动作答
@@ -95,12 +102,18 @@ speak-for-me/
 │   │   └── Refiner.kt            把收敛结果润成一句人话（失败回退本地模板）
 │   └── service/BedsideService.kt 床边常驻前台服务 + 开机自启
 ├── app/src/main/assets/voice/    ★ **离线语音包**：423 个 mp3 + pack.json 清单（11.6 MB）
-├── app/src/test/…/ConvergenceEngineTest.kt   7 个纯 JVM 单元测试（收敛引擎）
-├── app/src/test/…/AnswerJudgeTest.kt         10 个纯 JVM 单元测试（应答判定）
+├── app/src/test/…/core/ConvergenceEngineTest.kt   8 个纯 JVM 单元测试（收敛引擎）
+├── app/src/test/…/core/AnswerJudgeTest.kt        10 个纯 JVM 单元测试（应答判定）
+├── app/src/test/…/core/FaceGestureDetectorTest.kt 19 个纯 JVM 单元测试（面部动作判定）
+├── app/src/test/…/face/FacePoseMathTest.kt       15 个纯 JVM 单元测试（矩阵→姿态角，钉住符号约定）
+├── app/src/test/…/core/CarePlanTest.kt           26 个纯 JVM 单元测试（护理任务与联动）
+├── app/src/test/…/core/MedPlanTest.kt            35 个纯 JVM 单元测试（药单与排程）
+│                                                 ── 合计 **113 条**，`./gradlew testDebugUnitTest`
 └── tools/
     ├── validate_engine.py        ★ 不装 Android 也能验算法（直接解析题库文件）
     ├── lint_kotlin.py            ★ 无编译器的静态自检
     ├── build_voice_pack.py       ★ 生成离线语音包（47 句 × 9 套方言）
+    ├── fetch_face_model.py       ★ **拉 MediaPipe 面部模型**（不进仓库，clone 后必跑一次）
     ├── probe_dialect_tts.py      实测「哪种方言 + 哪种写法」服务端才收
     ├── probe_asr.py              实测 ASR 模型名与端点
     └── local_secrets.py          从项目外读 API Key（Key 绝不进仓库）
@@ -143,6 +156,19 @@ tools\enable_hooks.bat         # Windows 双击也行
 启用后你**不用再手动 `git push`**：提交和合并之后会自动推，推之前先过隐私闸。
 细节见本节末尾「日常协作」。
 
+**3. 拉面部模型（2026-10-09 起需要）。** 面部通道（点头 / 眨眼）的 MediaPipe 模型
+（`face_landmarker.task`，3.6 MB）**不在仓库里** —— 它是第三方资产，没必要让仓库
+历史永久变大（对比 `assets/voice/` 的 423 个 mp3 是我们自己合成的，必须进仓库）。
+
+```bash
+python tools/fetch_face_model.py            # 幂等，已有就跳过
+python tools/fetch_face_model.py --check    # 只检查，缺了以非 0 退出
+```
+
+⚠️ **不拉也能编译通过**，但打出来的 APK **开到面部通道才会崩** ——
+   编译期完全看不出来，别等真机才发现。
+⚠️ 需要联网；直连不通时先开代理（本机 Clash 的 mixed-port 是 7897）。
+
 **你至少要装两样**（Android Studio 可选）：
 
 | 装什么 | 怎么装 | 装完要做什么 |
@@ -166,6 +192,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 > 🔴 **中文路径会炸**：Gradle 在 Windows 上遇中文路径常报看不懂的构建失败。
+
+> ⚠️ **模拟器装不了**：为控制体积，APK 只打 `arm64-v8a`（MediaPipe 的 so
+> 单 x86 就 20.9 MB，默认 4 个 ABI 会让 APK 从 36 MB 涨到 65 MB）。
+> 本项目本来也**必须真机验**（摄像头、屏幕固定、厂商省电策略）。细节见 EXPERIMENTS §11.5。
 > 本工程目录一直是全英文（`speak-for-me`），**clone 时也请落到全英文路径**。
 
 **API Key 不用你操心** —— 什么都不填 App 也能完整跑（方言包内置）。

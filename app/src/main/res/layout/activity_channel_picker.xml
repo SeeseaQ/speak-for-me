@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ★ 通道选择页 —— 「他能怎么回答你」
+
+  为什么要有这一页（产品问题，不是界面问题）：
+    目标用户的**回答能力差别极大** —— 手能动的按键、能出声的应一声、
+    头能动的点个头、眼能闭的长闭眼。同一个人身上还可能只能选其中几样
+    （卒中后中枢性面瘫会让单侧眼睑闭不上；构音障碍会让嘴发不出声）。
+    ⇒ 不问清楚就上手，等于有一半人对着一条走不通的路使劲。
+
+  ★★ 为什么是「首启问一次」而不是「每问一次都问」：
+    这是**病人的属性**，不是使用偏好 —— 它不会天天变。
+    每问一次都让家属选一遍，等于把「零学习成本」这条产品承诺自己拆掉。
+    首次问清楚，之后一直用；要改去设置页改。
+
+  ★ 为什么三路是「可叠加」而不是「三选一」：
+    三件事可以同时成立（手能动 + 能出声 + 头能动 是很常见的组合）。
+    做成单选会漏掉最常见的那种病人。
+
+  ⚠️ 三条界面纪律（与方言页同一套）：
+    · **不滚动** —— 三个选项 + 一个按钮，必须一屏看得完
+    · **说人话** —— 不写「输入通道」「多模态」，写「他能怎么回答你」
+    · **深色底** —— 沿用 @color/bg，床边设备彻夜开着，白底晃得老人睡不着
+
+  ⚠️ 按键那一项**是勾死的、不能取消** —— 底部永远有一个「按键永远可用」的提示。
+     这是产品的不变式（见 Config.InputMode 的说明），不是界面懒。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical"
+    android:paddingBottom="20dp"
+    android:paddingLeft="18dp"
+    android:paddingRight="18dp"
+    android:paddingTop="28dp">
+
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/channel_title_first"
+        android:textColor="@color/accent"
+        android:textSize="28sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvSub"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/channel_sub_first"
+        android:textColor="@color/text_dim"
+        android:textSize="18sp" />
+
+    <!-- 三个通道卡片。每张是整行可点的大格子 —— 老人/家属不用瞄小方框 -->
+    <LinearLayout
+        android:id="@+id/options"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="18dp"
+        android:layout_weight="1"
+        android:orientation="vertical" />
+
+    <!-- 底部固定提示：按键永远可用。这是产品不变式的界面呈现 -->
+    <TextView
+        android:id="@+id/tvAlwaysOn"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:text="@string/channel_always_on"
+        android:textColor="@color/text_dim"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/btnConfirm"
+        android:layout_width="match_parent"
+        android:layout_height="82dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_btn_yes"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="@string/channel_confirm_first"
+        android:textColor="#FFFFFF"
+        android:textSize="27sp"
+        android:textStyle="bold" />
+</LinearLayout>

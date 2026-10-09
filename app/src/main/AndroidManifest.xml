@@ -16,6 +16,19 @@
     -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!--
+      面部通道（点头 / 眨眼）用。**运行时再申请**，且只在「首次引导里
+      家属勾了点头眨眼」时才申请 —— 先讲用途再要权限，不在启动时无声地弹框。
+
+      ★ `required="false"` 很重要：这台设备没有摄像头也该能装 ——
+        按键和语音两条通道不依赖它。写成 required 会让没摄像头的旧机直接装不上，
+        而恰恰那些旧机才是床边设备的主力。
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera.front"
+        android:required="false" />
+
     <application
         android:name=".App"
         android:allowBackup="true"
@@ -53,6 +66,21 @@
             android:name=".DialectPickerActivity"
             android:exported="false"
             android:label="选择方言"
+            android:screenOrientation="portrait" />
+
+        <!--
+          通道选择页（「他能怎么回答你」）。
+
+          ★ **只在首次启动时自动弹一次**（Config.channelsChosen 为 false 时），
+            之后不再自动出现 —— 因为"这个病人能用哪几路"是病人的属性、不是使用偏好。
+            要改走设置页（那一层已经有长按 2 秒的保护，防病人误触）。
+
+          竖屏锁死：三张卡是按竖屏等分的。
+        -->
+        <activity
+            android:name=".ChannelPickerActivity"
+            android:exported="false"
+            android:label="选择回答方式"
             android:screenOrientation="portrait" />
 
         <!--

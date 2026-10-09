@@ -1,0 +1,327 @@
+package com.speakforme.app.face
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.os.SystemClock
+import android.util.Log
+import android.util.Size
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageProxy
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
+import com.speakforme.app.core.FaceChannelParams
+import com.speakforme.app.core.FaceGesture
+import com.speakforme.app.core.FaceGestureDetector
+import com.speakforme.app.core.HeadPose
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+
+/**
+ * 面部通道 —— 把「摄像头 → MediaPipe → 判定层」串成一条线。
+ *
+ * ★ 什么时候开它（这是产品决定，不是技术决定）：
+ *   **只在「等待病人应答」的那个窗口里开。**
+ *   不是全天候开着 —— 原因是 ① 费电 ② 摄像头的存在感（老人会觉得被盯着）
+ *   ③ 全天候看只会多出噪声，判定要的本来也只是那几秒。
+ *   ⇒ 由主流程在提问后调 [startListening]，拿到应答或超时后调 [stopListening]。
+ *
+ * ⚠️ 三个它**不做**的事：
+ *   ① 不自己决定"这算不算应答" —— 交给 [FaceGestureDetector]，它是有单测的纯逻辑
+ *   ② 不弹窗、不提示 —— 界面的事归主流程
+ *   ③ 不抢按钮 —— 按键永远可用是底线，这条通道只是并行的第二路
+ *
+ * ─── 权限 ───
+ *   本类**不申请**权限，只检查。申请时机由界面决定（必须在首次初始化那个
+ *   "请选择交互方式"的弹窗里，家属勾了面部通道之后才申请 —— 先讲清楚用途再要权限）。
+ *   没权限时 [startListening] 直接返回 false，主流程就当这条通道不存在。
+ */
+class FaceChannel(
+    private val context: Context,
+    private val lifecycleOwner: LifecycleOwner,
+    private val onGesture: (FaceGesture) -> Unit,
+    /** 通道可用性变化（比如中途相机被别的 App 抢走），给界面提示用。 */
+    private val onAvailabilityChanged: (available: Boolean, reason: String?) -> Unit = { _, _ -> },
+) {
+
+    companion object {
+        private const val TAG = "FaceChannel"
+
+        /**
+         * 分析帧的目标分辨率。
+         * ⚠️ 刻意用 640×480 而不是相机默认的高分辨率：
+         *    MediaPipe 内部会把图像缩到 192×192 / 256×256 再推理，
+         *    给再大的图只是白白多花转换与内存的时间。480p 对"看清一张脸"绰绰有余。
+         */
+        private val TARGET_RESOLUTION = Size(640, 480)
+
+        /** 没权限时的说法（给家属看的人话，不是系统提示）。 */
+        fun missingPermissionReason(): String = "还没有允许使用摄像头"
+    }
+
+    private val detector = FaceGestureDetector(FaceChannelParams())
+
+    private var landmarker: FaceLandmarkerHelper? = null
+    private var cameraProvider: ProcessCameraProvider? = null
+    private var analysis: ImageAnalysis? = null
+    private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+
+    /** 这一轮是否在听。 */
+    private var listening = false
+
+    /** 上一次真正把帧送进模型的时间 —— 用来限流。 */
+    private var lastForwardedAtMs = 0L
+
+    /**
+     * 帧限流间隔。
+     * ★ 为什么限流：摄像头能出 30fps，但"点头"这个动作持续几百毫秒，
+     *   10fps（每 100ms 一帧）完全够用。不加限流的话，CPU 全被推理吃掉，
+     *   而床边设备还要同时跑语音、TTS、界面。
+     */
+    private val frameIntervalMs = 100L
+
+    private var cachedBitmap: Bitmap? = null
+
+    /** 相机绑定必须回主线程（CameraX 的硬要求）。 */
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    // ------------------------------------------------------------ 权限
+
+    fun hasCameraPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+    // ------------------------------------------------------------ 生命周期
+
+    /**
+     * 开始听（在提问之后调）。
+     *
+     * @return 是否真的开始听了。false = 这条通道此刻用不了（没权限 / 初始化失败），
+     *         主流程应当静默继续 —— **不要**弹错误框打断老人，按钮永远是兜底。
+     */
+    fun startListening(): Boolean {
+        if (listening) return true
+
+        if (!hasCameraPermission()) {
+            onAvailabilityChanged(false, missingPermissionReason())
+            return false
+        }
+
+        val helper = landmarker ?: FaceLandmarkerHelper(
+            context = context,
+            onResult = ::onFrameResult,
+        ).also { landmarker = it }
+
+        if (!helper.init()) {
+            // 模型起不来 —— 明确告诉上层这条通道没了，但**不影响**其它通道
+            onAvailabilityChanged(false, helper.failureReason)
+            return false
+        }
+
+        // ★ 每一轮开始前必须重置判定器：
+        //   上一问残留的姿态/眨眼时间会算进这一问，
+        //   典型症状是「刚问完就立刻收到一个应答」，而老人根本没动。
+        detector.reset()
+
+        // ⚠️ listening 必须在 bindCamera **之前**置真：
+        //    相机绑定是异步的（见 bindCamera），回调里靠 listening 判断
+        //    "这一问还在不在听"。后置的话回调会以为已经取消，永远绑不上。
+        listening = true
+
+        return try {
+            bindCamera(helper)
+            onAvailabilityChanged(true, null)
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "打开摄像头失败", e)
+            listening = false
+            onAvailabilityChanged(false, "摄像头打不开，可能被别的应用占着")
+            false
+        }
+    }
+
+    /** 停止听（拿到应答 / 超时后调）。幂等。 */
+    fun stopListening() {
+        if (!listening) return
+        listening = false
+        try {
+            analysis?.clearAnalyzer()
+            cameraProvider?.unbindAll()
+        } catch (e: Exception) {
+            Log.w(TAG, "关闭摄像头时出错", e)
+        }
+        analysis = null
+        detector.reset()
+    }
+
+    private fun bindCamera(helper: FaceLandmarkerHelper) {
+        // ★ ProcessCameraProvider 的获取是**异步**的。
+        //   `future.get()` 在主线程上会阻塞相机初始化（几十到几百毫秒），
+        //   这一问的音频已经在放了，阻塞会让提示音卡住。
+        //   ⇒ 用官方回调：拿到 provider 之后再在主线程绑定。
+        val cached = cameraProvider
+        if (cached != null) {
+            attach(cached)
+            return
+        }
+
+        val future = ProcessCameraProvider.getInstance(context)
+        future.addListener({
+            try {
+                val provider = future.get()
+                cameraProvider = provider
+                // 回调不一定在主线程，绑定必须回主线程
+                mainHandler.post {
+                    // 期间用户可能已经取消了这一问 —— 那就别再绑相机的占用
+                    if (listening) {
+                        try {
+                            attach(provider)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "绑定相机失败", e)
+                            listening = false
+                            onAvailabilityChanged(false, "摄像头打不开，可能被别的应用占着")
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "取相机服务失败", e)
+                listening = false
+                onAvailabilityChanged(false, "摄像头打不开")
+            }
+        }, ContextCompat.getMainExecutor(context))
+
+        // 绑定是异步完成的，这里先把 listening 立起来，
+        // 否则回调里的 `if (listening)` 会立刻返回、永远绑不上。
+        analysisUseCaseFor(helper)?.let { analysis = it }
+    }
+
+    private fun attach(provider: ProcessCameraProvider) {
+        val useCase = analysis ?: return
+        provider.unbindAll()
+        provider.bindToLifecycle(
+            lifecycleOwner,
+            CameraSelector.DEFAULT_FRONT_CAMERA,
+            useCase,
+        )
+    }
+
+    private fun analysisUseCaseFor(helper: FaceLandmarkerHelper): ImageAnalysis? {
+        val analysisUseCase = ImageAnalysis.Builder()
+            // 分辨率用 ResolutionSelector（新的官方方式）。
+            // 旧的 setTargetResolution(Size) 在 1.3 起已废弃：
+            // 它按"最接近的尺寸"匹配，有些机型会挑一个很大的尺寸导致帧转换变慢。
+            // 这里改成"目标就是 640×480 这一档"。
+            .setResolutionSelector(
+                androidx.camera.core.resolutionselector.ResolutionSelector.Builder()
+                    .setResolutionStrategy(
+                        androidx.camera.core.resolutionselector.ResolutionStrategy(
+                            TARGET_RESOLUTION,
+                            androidx.camera.core.resolutionselector.ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+                        )
+                    )
+                    .build()
+            )
+            // 只留最新的帧：推理来不及就丢帧，绝不排队 ——
+            // 排队会让"识别结果"落后画面几百毫秒，等于用旧姿态判当前动作。
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            // 🔴 关键：让 CameraX 直接给 RGBA_8888，而不是默认的 YUV_420_888。
+            //    原因（2026-10-09 实测踩到）：CameraX 1.3.4 **没有** `ImageProxy.toBitmap()`
+            //    扩展（那是 1.4.0 才加的），而自己写 YUV→RGB 是个经典坑 ——
+            //    不同机型 stride 对不齐、UV 交错顺序不同，在一台机器上跑得好、
+            //    换台机器就出条纹，而识别质量下降是**看不出来**的。
+            //    让 CameraX 自己做转换是唯一省事且跨机型可靠的路。
+            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+            .build()
+
+        analysisUseCase.setAnalyzer(analysisExecutor) { imageProxy ->
+            try {
+                forwardFrame(imageProxy, helper)
+            } catch (e: Exception) {
+                Log.w(TAG, "处理这一帧出错，跳过", e)
+            } finally {
+                imageProxy.close()
+            }
+        }
+        return analysisUseCase
+    }
+
+    private fun forwardFrame(imageProxy: ImageProxy, helper: FaceLandmarkerHelper) {
+        if (!listening) return
+
+        val now = SystemClock.uptimeMillis()
+        if (now - lastForwardedAtMs < frameIntervalMs) return
+        lastForwardedAtMs = now
+
+        val bitmap = imageProxy.toBitmapCompat() ?: return
+        // 前置摄像头是镜像的。姿态解算对镜像**不敏感**（yaw 的正负号会翻，
+        // 但判定层只关心"左右各摆了多少度"，取的是绝对值 —— 见
+        // FaceGestureDetector.resolveHeadGesture）。所以这里不做额外翻转，
+        // 少一次像素操作。
+        helper.detect(bitmap, now)
+    }
+
+    /** MediaPipe 回调 → 判定层 → 上层。 */
+    private fun onFrameResult(pose: HeadPose?, eyeClosure: Float) {
+        if (!listening) return
+
+        if (pose == null) {
+            // 没看到脸（转头了 / 光线太暗 / 摄像头被挡）。
+            // ⚠️ 必须显式告诉判定层，不能让它自己超时 ——
+            //    "看不到脸"和"看到一张静止的脸"在数据上都是"没变化"，含义完全相反。
+            detector.onFaceLost()
+            return
+        }
+
+        val gesture = detector.onFrame(SystemClock.uptimeMillis(), pose, eyeClosure)
+        if (gesture != null) {
+            // ⚠️ 只**上报**，不在这里停止监听 ——
+            //    因为面部通道要做回显确认（"您是点头了吗？"再确认一次），
+            //    由主流程决定是结束还是继续。这里擅自停掉会让确认环节拿不到第二下。
+            onGesture(gesture)
+        }
+    }
+
+    /** 彻底释放。Activity/Service 销毁时调。 */
+    fun release() {
+        stopListening()
+        landmarker?.close()
+        landmarker = null
+        analysisExecutor.shutdown()
+        cachedBitmap = null
+    }
+
+    // ------------------------------------------------------- ImageProxy → Bitmap
+
+    /**
+     * RGBA_8888 的 [ImageProxy] → Bitmap。
+     *
+     * ★ 为什么不用 MediaPipe 的 MPImage 直吃 YUV：
+     *   那条路要在创建时就精确知道格式、stride、旋转，任何一个对不上都表现为
+     *   "识别率变差"而不是报错 —— 属最难查的一类问题。
+     *   走 Bitmap 虽然多一次拷贝（480p 约 1ms），但行为完全确定。
+     *
+     * ⚠️ 输出格式已在 [bindCamera] 里设成 RGBA_8888，所以这里**只需要**把
+     *    唯一那个平面拷进 bitmap。不要再判断 pixelStride == 4 之类的 ——
+     *    格式是我们自己指定的，那种"防御性代码"只会掩盖真正的错误。
+     *
+     * ⚠️ 旋转交给 MediaPipe 不管 —— 它收到的是正立的 bitmap。
+     *    `imageInfo.rotationDegrees` 在这里是 0（因为 CameraX 已在输出时应用了旋转），
+     *    所以**不要**自己再 postRotate，否则会转两次、头变横的。
+     */
+    private fun ImageProxy.toBitmapCompat(): Bitmap? {
+        val plane = planes.firstOrNull() ?: return null
+        val buffer = plane.buffer
+        buffer.rewind()
+
+        val w = width
+        val h = height
+        // 复用同一张 bitmap —— 10fps × 640×480 每帧新建会让 GC 频繁触发，床边设备会卡
+        val bmp = cachedBitmap?.takeIf { it.width == w && it.height == h && !it.isRecycled }
+            ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { cachedBitmap = it }
+
+        bmp.copyPixelsFromBuffer(buffer)
+        return bmp
+    }
+}

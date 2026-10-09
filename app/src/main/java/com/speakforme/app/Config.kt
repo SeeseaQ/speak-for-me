@@ -9,11 +9,30 @@ import android.content.Context
  *   目标人群的障碍类型**不一样**。
  *   脑卒中后失语的人**说不了话** —— 语音通道对他们等于没有，按键才是主路径；
  *   重度偏瘫、手不能动的人正好相反，只能出声。
- *   所以这两条通道是**并列**的，不存在哪条更"高级"。
+ *   所以这些通道是**并列**的，不存在哪条更"高级"。
  *
  * ⚠️ 不变式：**屏幕上的三个大键在任何档位下都可用，关不掉。**
  *    它是底线通道 —— 没网、没 Key、麦克风被别的应用占着、方言识别不出来，
  *    最后都得靠它。真把它关了，设备会出现「两条路都走不通」的死状态。
+ *
+ * ─────────────────────────────────────────────────────────────────────────
+ * ★ 2026-10-09 扩展：从「一条/两条」改成**可叠加的能力位**
+ *
+ * 原来只有 BOTH / TOUCH_ONLY 两个值，是二选一的开关。加上面部通道后这个模型不够用了 ——
+ * 「能按键、能出声、能动头」这三件事**可以同时成立，也可以任意组合**：
+ *   · 有的病人三样都行（那三路一起等，谁先来算谁）；
+ *   · 有的病人说不了话但手能动、头能动（按键 + 面部）；
+ *   · 有的病人只剩眼球能控制（那只能靠面部——但它最难，误判代价最大）。
+ * 硬塞成枚举会立刻爆炸（3 个能力 = 8 种组合），而且漏掉「三样都行」这种最常见的情况。
+ *
+ * ⚠️ 所以**外观上仍然保留两档**（界面不改、老的 SharedPreferences 照读），
+ *    但内部改成三个布尔 —— 见 [Config.touchOk] / [Config.voiceOk] / [Config.faceOk]。
+ *    这样界面只需要问三个是非题，不需要家属理解「组合」这个概念。
+ *
+ * ⚠️ 与 [InputMode] 的区别（别混）：
+ *    [InputMode] 管的是**配置**（家属说这个人能用哪几路）；
+ *    `voiceUsable` / `faceUsable` 管的是**此刻真的能用吗**（还要叠加网络、Key、摄像头权限）。
+ *    界面提示与权限申请以后者为准 —— 免得让老人对着一条走不通的路使劲。
  */
 enum class InputMode {
     /** 两条都能用：能出声就应一声，不方便就按屏幕。默认。 */
@@ -24,6 +43,36 @@ enum class InputMode {
 
     /** 配置上是否启用语音通道（还要叠加「有没有云端识别能力」，见 [Config.voiceUsable]）。 */
     val usesVoice: Boolean get() = this == BOTH
+}
+
+/**
+ * 首次启动时家属勾选的「这位病人能用哪几路」。
+ *
+ * ★ 为什么单独一个类，不直接散在 Config 里：
+ *    它要被打包成一份**不可变快照**传给判定层（`core/` 里的纯算法不许碰 Android 的 Config）。
+ *    见 `core/RespondChannels.kt` —— 那一层是可单测的，所以不能依赖 SharedPreferences。
+ *
+ * ⚠️ 三个字段**互相独立**，不是互斥选项。全 false 是合法状态（等价于「只用按键」），
+ *    因为不变式说按键永远可用 —— 不需要在这里重复表达。
+ */
+data class ChannelCapability(
+    /** 手 / 手腕 / 前臂能动，能按屏幕。 */
+    val touch: Boolean = true,
+    /** 能出声（哼、啊、咳都算），走云端识别判定。 */
+    val voice: Boolean = true,
+    /** 头能自主动，或能自主眨眼。走摄像头视觉判定。 */
+    val face: Boolean = false,
+) {
+    companion object {
+        /** 没选过时的默认值：与从前行为一致（按键 + 应一声）。 */
+        val DEFAULT = ChannelCapability(touch = true, voice = true, face = false)
+
+        /** 从旧的两档枚举迁移（老设备升级上来时用）。 */
+        fun fromLegacy(mode: InputMode): ChannelCapability = when (mode) {
+            InputMode.BOTH -> DEFAULT
+            InputMode.TOUCH_ONLY -> ChannelCapability(touch = true, voice = false, face = false)
+        }
+    }
 }
 
 /**
@@ -191,18 +240,60 @@ object Config {
      * ★ 两条通道**并列**，不是「语音为主、按键为辅」：
      *   能出声的应一声，手能动的按屏幕，哪样方便用哪样。
      * ⚠️ 无论选哪档，**三个大键一直可用** —— 见 [InputMode] 的说明。
+     *
+     * ⚠️ 这是**旧字段，只为兼容保留**。真正决定开哪几路的是 [channels]。
+     *    两者在 [load] / [save] 里保持同步，别只改一边。
      */
     var inputMode: InputMode = InputMode.BOTH
+
+    /**
+     * 家属在**首次启动**时勾选的通道能力（2026-10-09 新增）。
+     *
+     * ★ 为什么不放在设置页、而是首启问一次：
+     *   因为「这个病人能用哪几路」是**病人的属性**，不是使用偏好 —— 它不会天天变。
+     *   每问一次都让家属选一遍，等于把「零学习成本」这条产品承诺自己拆掉。
+     *   首次问清楚，之后一直用；要改去设置页改。
+     *
+     * ⚠️ 三个值互相独立，可任意组合 —— 见 [ChannelCapability] 的说明。
+     *
+     * ⚠️ setter 私有：**必须走 [setChannels]**。
+     *   因为 [inputMode] 与它是两个字段却描述同一件事，直接赋值会让两者脱节，
+     *   出现「设置页显示两条通道、实际只跑一条」的静默不一致。
+     *   （这个项目已经因为「写盘与查盘用的 key 不是同一个」栽过一次 —— EXPERIMENTS.md §8.4。）
+     */
+    var channels: ChannelCapability = ChannelCapability.DEFAULT
+        private set
+
+    /**
+     * 通道能力**问过没有**（2026-10-09 新增）。
+     *
+     * ★ 与 `dialectChosen` 同一个模式、同一个坑：
+     *   不能靠「字段有没有值」来判断要不要问 —— 因为没选过和选了全默认，
+     *   在存储上长得一模一样。必须单独存一个「问过」的标记，
+     *   否则**老设备每次升级都会被多问一遍**，而且选了「全默认」的人永远问不完。
+     */
+    var channelsChosen: Boolean = false
 
     /** 有 Key 才算能上云。 */
     val cloudEnabled: Boolean get() = apiKey.isNotBlank()
 
     /**
      * 语音这条通道**此刻真的能用**吗。两个条件缺一不可：
-     *   ① 配置允许（[inputMode] 不是「只用按键」）；② 有云端识别能力（识别走云端）。
+     *   ① 配置允许；② 有云端识别能力（识别走云端）。
      * 界面提示与权限申请都以它为准 —— 免得让老人对着一条走不通的路使劲。
      */
-    val voiceUsable: Boolean get() = inputMode.usesVoice && cloudEnabled
+    val voiceUsable: Boolean get() = channels.voice && cloudEnabled
+
+    /**
+     * 面部（点头 / 眨眼）这条通道**此刻真的能用**吗（2026-10-09 新增）。
+     *
+     * ⚠️ 它的门槛比语音低（不用网络、不花钱），但**必须家属在首启时明确同意**：
+     *    摄像头是隐私敏感项，而且这是「设备盯着病人看」——
+     *    不能因为"技术上能做"就默认打开。
+     * ⚠️ 这里只反映**配置意愿**；摄像头权限有没有、画面拿不拿得到，
+     *    由 `face/FaceResponder` 自己判断并在失败时静默降级（不影响另外两路）。
+     */
+    val faceUsable: Boolean get() = channels.face
 
     // ---------------------------------------------------------------- 读写
 
@@ -227,6 +318,17 @@ object Config {
         lockTask = sp.getBoolean(K_LOCK, lockTask)
         careRemind = sp.getBoolean(K_CARE, careRemind)
         inputMode = loadInputMode(sp)
+        // 三个能力位：没存过就按旧的 inputMode 迁移，保证老设备行为不变
+        // ⚠️ 这里不走 setChannels —— 它是"恢复已选"，不该反手把 channelsChosen 置真
+        //    （老设备升级时 channelsChosen 要按下面那行的规则算，不能被覆盖）
+        channels = ChannelCapability(
+            touch = ChannelCapability.DEFAULT.touch,
+            voice = sp.getBoolean(K_CH_VOICE, inputMode.usesVoice),
+            face = sp.getBoolean(K_CH_FACE, false),
+        )
+        // 老版本没有这个标记。那时候「能出声」就是全部能力，已经问过了，
+        // 所以用「旧值存在」当默认 —— 别让老设备升级后被多问一遍。
+        channelsChosen = sp.getBoolean(K_CH_CHOSEN, sp.contains(K_VOICE_ANSWER))
     }
 
     fun save(ctx: Context) {
@@ -250,6 +352,10 @@ object Config {
             putString(K_INPUT_MODE, inputMode.name)
             // 旧字段也写一份：万一以后回滚到只认布尔的版本，那边仍读得到
             putBoolean(K_VOICE_ANSWER, inputMode.usesVoice)
+            // 能力位（新的真源）。同时把 inputMode 反推回去，让两个字段不打架。
+            putBoolean(K_CH_VOICE, channels.voice)
+            putBoolean(K_CH_FACE, channels.face)
+            putBoolean(K_CH_CHOSEN, channelsChosen)
         }.apply()
     }
 
@@ -271,6 +377,10 @@ object Config {
     private const val K_CARE = "careRemind"
     private const val K_VOICE_ANSWER = "voiceAnswer"
     private const val K_INPUT_MODE = "inputMode"
+    // 2026-10-09 新增：通道能力位。注意 key 用 "ch_" 前缀，与业务前缀区分开
+    private const val K_CH_VOICE = "chVoice"
+    private const val K_CH_FACE = "chFace"
+    private const val K_CH_CHOSEN = "channelsChosen"
 
     /**
      * 兼容旧版本存下来的**自由文本**方言指令。
@@ -295,5 +405,22 @@ object Config {
             for (m in InputMode.values()) if (m.name == saved) return m
         }
         return if (sp.getBoolean(K_VOICE_ANSWER, true)) InputMode.BOTH else InputMode.TOUCH_ONLY
+    }
+
+    /**
+     * 改通道能力 —— **必须走这个函数，不要直接赋值 [channels]**。
+     *
+     * ⚠️ 为什么要有它：[inputMode] 与 [channels] 是两个字段却描述同一件事。
+     *    直接写 `channels = xxx` 会让两者脱节，而 [save] 里两边都会被写盘 ——
+     *    下次 [load] 时以能力位为准、再用 inputMode 兜底，就会出现
+     *    「设置页显示两条通道、实际只跑一条」这类**静默不一致**。
+     *    这个项目已经因为「写盘与查盘用的 key 不是同一个」栽过一次
+     *    （见 EXPERIMENTS.md §8.4），不再犯第二遍。
+     */
+    fun setChannels(cap: ChannelCapability) {
+        channels = cap
+        // 反推旧的二值枚举：只要语音开着就算 BOTH（键位永远在，不用它表达）
+        inputMode = if (cap.voice) InputMode.BOTH else InputMode.TOUCH_ONLY
+        channelsChosen = true
     }
 }

@@ -41,6 +41,16 @@ _backup/
 dist/
 _shots/
 
+# ===== 🔴 第三方模型：不进仓库，靠脚本拉 =====
+# face_landmarker.task（3.6 MB，MediaPipe 面部模型）
+#   它**不是**我们产出的资产 —— 官方地址随时能下，没必要让仓库历史永久变大。
+#   （对比：assets/voice/ 的 423 个 mp3 是我们用 CosyVoice 合成的，别处拿不到，必须进仓库。）
+# ⚠️ 队友 clone 后**先跑一次**：python tools/fetch_face_model.py
+#    不跑也能编译通过，但 APK 开到面部通道会崩 —— 编译期完全看不出来。
+app/src/main/assets/face_landmarker.task
+app/src/main/assets/*.task.part
+
+
 # Python 字节码（tools/ 下几个验证脚本跑起来就会有）
 __pycache__/
 *.pyc
