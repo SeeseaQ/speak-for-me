@@ -57,6 +57,52 @@ DIALECT_MATRIX = [
     for d in DIALECTS_NO
 ]
 
+# 扩展扫描（2026-10-10 新增）：官方 CosyVoice v3 系列的方言长名单里、
+# §7.3 那一轮**没有覆盖**的 10 个。
+#
+# 动机：官方文档（help.aliyun.com/zh/model-studio/voice-cloning-user-guide）给出的
+# cosyvoice-v3-flash 方言名单是 17 种（含普通话），而我们实测只做了 8 种 ——
+# 剩下 10 个从没试过，却一直按「只有 8 个」对外讲。
+#
+# ⚠️ 官方那一栏挂在**声音复刻音色**上，我们走的是**系统音色 + 指令**。
+#    两者是不是同一套限制，**只有实测能回答** —— §7.3 里湖南话/安徽话
+#    就不在官方列表里，却拿到了 200。所以要试，不要照抄文档。
+DIALECTS_EXTRA = [
+    "甘肃话", "贵州话", "湖北话", "江西话", "闽南话",
+    "宁夏话", "山西话", "上海话", "天津话", "云南话",
+]
+
+DIALECT_EXTRA_MATRIX = [
+    (f"{d}", "cosyvoice-v3-flash", "longanhuan_v3", f"请用{d}表达。")
+    for d in DIALECTS_EXTRA
+]
+
+# 方言**专用音色**（2026-10-10 新增）：官方音色列表「方言」分类下的 6 个音色，
+# 音色本身就是方言母语者录的。
+#
+# 🔴 这是和上面完全不同的**第二条路**：
+#    §7.3 那条路的机制是「普通话音色 + 方言指令」（让模型改口音）；
+#    这里不需要指令 —— 音色自带方言（官方标注 Instruct：**不支持**，
+#    所以必须**不带 instruction** 发请求，带了反而可能被拒）。
+#
+# 为什么要验：官方列表里 `longanmin_v3` 是**闽南话**，
+# 而 `longanhuan_v3` + `请用闽南话表达。` 实测 400（见 --mode extra 那轮）
+# ⇒「闽南话做不到」这个结论**可能只是选错了音色**。
+DIALECT_NATIVE_VOICES = [
+    ("粤语女-龙嘉欣",   "longjiaxin_v3"),
+    ("粤语女-龙嘉怡",   "longjiayi_v3"),
+    ("粤语男-龙安粤",   "longanyue_v3"),
+    ("东北男-龙老铁",   "longlaotie_v3"),
+    ("陕西男-龙陕哥",   "longshange_v3"),
+    ("闽南女-龙安闽",   "longanmin_v3"),
+]
+
+# ⚠️ instruction 一律为空 —— 这些音色官方标注 Instruct 不支持。
+DIALECT_NATIVE_MATRIX = [
+    (tag, "cosyvoice-v3-flash", voice, "")
+    for tag, voice in DIALECT_NATIVE_VOICES
+]
+
 # 指令写法规范化测试。
 # 动机：设置页 hint 写的是「例：请用四川话表达」——**没有句号**。
 # 如果用户照着 hint 填就必然被拒，那 App 必须在发请求前做规范化。
@@ -159,13 +205,20 @@ def main() -> int:
     ap.add_argument("--rate", type=float, default=0.8)
     ap.add_argument(
         "--mode",
-        choices=["core", "dialects", "norm"],
+        choices=["core", "dialects", "norm", "extra", "native"],
         default="core",
-        help="core=5 组核心对照；dialects=方言全扫；norm=指令写法规范化（句号/空格/长度）",
+        help="core=5 组核心对照；dialects=方言全扫；norm=指令写法规范化（句号/空格/长度）；"
+             "extra=官方名单里没覆盖的 10 个方言；native=方言专用音色（不带指令）",
     )
     args = ap.parse_args()
 
-    matrix = {"core": CORE_MATRIX, "dialects": DIALECT_MATRIX, "norm": NORM_MATRIX}[args.mode]
+    matrix = {
+        "core": CORE_MATRIX,
+        "dialects": DIALECT_MATRIX,
+        "norm": NORM_MATRIX,
+        "extra": DIALECT_EXTRA_MATRIX,
+        "native": DIALECT_NATIVE_MATRIX,
+    }[args.mode]
 
     key = dashscope_key()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
