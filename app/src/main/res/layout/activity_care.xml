@@ -188,6 +188,86 @@
             android:textColor="@color/text_dim"
             android:textSize="15sp" />
 
+        <!-- ==================== 二·五、他今天怎么样 ====================
+             这是整条护理线里**唯一一条记录「人」而不是记录「身体」**的数据。
+             依据是 CARE_RESEARCH.md §1.4：临床居家照护五大原则里，
+             「心理照护」一栏的原话就是「**抑郁筛查与转介**」——
+             我们不是在发明一个功能，是照着文献开的方子做。
+
+             🔴 四条红线（见 core/MoodPlan.kt 的类注释，测试里已钉住）：
+                不做诊断 / 不给病人打分 / 不催 / 绝不自动判定情绪。
+             所以这一块长得和别处都不一样：
+                · 三个档位是描述性的（「比平时好」），不是打分（「3 分」）
+                · 「今天没记」不生成任何提醒 —— 别处漏记要催，这里不催
+                · 提示语里永远有「不一定」和「医生」，且不许出现「抑郁」两个字
+        -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="他今天怎么样"
+            android:textColor="@color/accent"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="失语后出现情绪低落的比例是 62%–70%，远高于不失语的人。记录只用来提示该不该让医生看一眼 —— 这台设备不判断他有没有问题。"
+            android:textColor="@color/text_faint"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvMoodLine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="6dp"
+            android:padding="14dp"
+            android:textColor="@color/text"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <!-- 三个档位。和药那一段同一个理由：低技术素养者最大的障碍是「怕按错」，
+             所以不用打分滑块、不用下拉框 —— 三个按钮把三种状态都摆在明面上。
+             也没有「保存」这一步，点一下就已经落盘。 -->
+        <LinearLayout
+            android:id="@+id/listMood"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
+
+        <!-- 趋势一行。永远显示（哪怕还没记过）——
+             因为它要能回答「我记的这些东西去哪了」。 -->
+        <TextView
+            android:id="@+id/tvMoodTrend"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="6dp"
+            android:padding="14dp"
+            android:textColor="@color/text_dim"
+            android:textSize="14sp" />
+
+        <!-- 建议就医那一句。默认隐藏，只有 MoodPlan.shouldSuggestConsult 为真才出现。
+             出现的门槛刻意设得很保守（≥4 天有记录 + ≥3 天差 + 最近一次也差），
+             因为设备主动说这句话的代价，比它一直不说高得多。 -->
+        <TextView
+            android:id="@+id/tvMoodSuggest"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="6dp"
+            android:padding="14dp"
+            android:textColor="@color/accent"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
         <!-- ==================== 三、他说过的 ==================== -->
 
         <TextView

@@ -22,6 +22,7 @@ import com.speakforme.app.core.CareLog
 import com.speakforme.app.core.CarePlan
 import com.speakforme.app.core.MedLog
 import com.speakforme.app.core.MedPlan
+import com.speakforme.app.core.MoodPlan
 import com.speakforme.app.databinding.ActivityCareBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +109,7 @@ class CareActivity : AppCompatActivity() {
             if (nowIndex >= dueList.size) nowIndex = 0
             renderNow()
             renderMeds(now)
+            renderMood(now)
             renderPending()
             renderTasks(lastDone)
             renderToday(now)
@@ -353,6 +355,111 @@ class CareActivity : AppCompatActivity() {
             )
         )
         toast("记下了：" + MedLog.label(d.med, d.slot) + "　" + MedPlan.humanState(code))
+        reload()
+    }
+
+    // ================================================================= 二·五、他今天怎么样
+
+    /**
+     * 情绪区块。
+     *
+     * ★ 它和这一页其它所有区块有一个根本区别：
+     *   别处记的是**身体**（翻身、皮肤、吃药），这里记的是**人**。
+     *   所以它的措辞纪律严得多 —— 四条红线写在 [MoodPlan] 的类注释里，
+     *   并且每一条都有对应的单测钉着。
+     *
+     * ★ 为什么在护理页，而不是另开一页：
+     *   家属会来这一页（因为药和翻身在这儿），把情绪放这儿等于
+     *   **让他顺手记一笔**；另开一页等于要求他专门去记 ——
+     *   而"专门去做一件没有即时回报的事"，是绝大多数家属不会做的。
+     *
+     * ★ 为什么是「和前几天比」而不是「今天心情几分」：
+     *   单点自评对失语者家属没有意义（今天差可能是昨晚没睡好）；
+     *   要看的是**一段时间里的偏移**。所以三个档位全部是相对表述。
+     */
+    private fun renderMood(now: Long) {
+        val dayStart = CareLog.dayStart(now)
+        val todayState = MoodPlan.stateOf(events, dayStart)
+
+        // 顶行：今天记的是哪一档。没记就明说没记 ——
+        // 🔴 不能说成「和平时一样」，那是在替家属填一个他没给的答案（红线 ④）
+        b.tvMoodLine.text = buildString {
+            append("今天：")
+            append(MoodPlan.todayLabel(events, now) ?: "还没记")
+        }
+
+        val host = b.listMood
+        host.removeAllViews()
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        for ((i, lv) in MoodPlan.levels.withIndex()) {
+            val selected = todayState == lv.id
+            val cell = TextView(this).apply {
+                text = if (selected) "✓ ${lv.label}" else lv.label
+                gravity = android.view.Gravity.CENTER
+                setBackgroundResource(
+                    if (selected) R.drawable.bg_cell_on else R.drawable.bg_cell
+                )
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@CareActivity,
+                        if (selected) R.color.accent else R.color.text_dim
+                    )
+                )
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                isClickable = true
+                isFocusable = true
+                layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply {
+                    if (i < MoodPlan.levels.size - 1) marginEnd = dp(6)
+                }
+                setOnClickListener { markMood(lv.id) }
+            }
+            row.addView(cell)
+        }
+        host.addView(row)
+
+        // 把三个档位的意思摊开写 —— 家属点之前得知道「比平时差」指的是什么，
+        // 否则他会自己编一套标准，那这段时间的记录就没法互相比较了
+        host.addView(
+            TextView(this).apply {
+                text = MoodPlan.levels.joinToString("\n") { "· ${it.label}：${it.desc}" }
+                setTextColor(ContextCompat.getColor(this@CareActivity, R.color.text_faint))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setLineSpacing(dp(4).toFloat(), 1f)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(10) }
+            }
+        )
+
+        val t = MoodPlan.trend(events, now, baselineTs)
+        b.tvMoodTrend.text = MoodPlan.humanTrend(t)
+
+        if (MoodPlan.shouldSuggestConsult(t)) {
+            b.tvMoodSuggest.visibility = View.VISIBLE
+            b.tvMoodSuggest.text = MoodPlan.humanSuggest(t)
+        } else {
+            b.tvMoodSuggest.visibility = View.GONE
+        }
+    }
+
+    /**
+     * 记今天的情绪。
+     *
+     * ⚠️ 一天可以重复记，取最后一条（[MoodPlan.stateOf]）—— 家属早上记了「和平时一样」，
+     *    晚上发现他不对劲，要能改成「比平时差」。
+     *
+     * 🔴 和别的区块刻意不同的一点：**这里不产生任何通知、不排任何定时任务。**
+     *    药漏记要催（漏了真会复发），情绪没记什么都不代表。
+     *    这一条有单测守着（MoodPlanTest.no_scheduled_task_is_created_for_mood）。
+     */
+    private fun markMood(levelId: String) {
+        val lv = MoodPlan.level(levelId) ?: return
+        CareStore.append(this, MoodPlan.event(System.currentTimeMillis(), levelId))
+        toast("记下了：${lv.label}")
         reload()
     }
 
