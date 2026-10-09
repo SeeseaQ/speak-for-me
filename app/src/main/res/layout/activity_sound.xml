@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「他自己的声音」—— **家属侧**。老人屏幕上不会出现这一页。
+
+  ★ 这一页在做什么、不在做什么，必须让家属一眼看懂：
+    它在教设备**认他已有的声音**，不是在教他学一套新声音。
+    这个区别是整个功能的立身之本（见 core/SoundVocabulary.kt 的文件注释）——
+    如果家属理解成"教老人该怎么哼"，那这件事就退化成又一次他做不好的训练，
+    而这恰恰是我们要避免的。
+
+  ⚠️ 所有 layout_width / layout_height 一律显式写在这里，不许放进 style。
+     2026-10-05 真机崩溃的原因就是「只写在 style 里」—— 编译、Lint、
+     自定义静态检查三层全查不出，只有真机 inflate 时抛
+     "You must supply a layout_width attribute"。
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="他自己的声音"
+            android:textColor="@color/text"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <!-- ★ 这段说明是这一页最重要的一块界面。
+             它要同时打消两个误会：
+              ① 不是让老人学一套新声音（那是又一件他做不好的事）
+              ② 不是让设备听懂话（一声哼里没有词，谁也听不出词） -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:lineSpacingExtra="4dp"
+            android:text="教设备认他自己发出的声音。\n\n他平时怎么哼、怎么叹气、怎么应一声，就那样发出来就行 —— 不用改，也不用学新的。录几遍，以后他一这样，设备就知道他的意思。\n\n不用他配合很久，一次几秒钟。"
+            android:textColor="@color/text_dim"
+            android:textSize="14sp" />
+
+        <!-- ==================== 词条表 ==================== -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="已经教过的"
+            android:textColor="@color/accent"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/tvEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="5dp"
+            android:padding="14dp"
+            android:text="还没有教过。\n\n点下面的「+ 教它一个新声音」，起个名字（比如「疼」），然后让他发一声、录下来。一个意思录三遍就能用了。"
+            android:textColor="@color/text_faint"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:id="@+id/listWords"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/btnAddWord"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="+ 教它一个新声音"
+            android:textColor="@color/accent"
+            android:textSize="17sp" />
+
+        <!-- ==================== 试一下 ==================== -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:text="试一下"
+            android:textColor="@color/accent"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:lineSpacingExtra="4dp"
+            android:text="让他随便发一声，看设备认不认得出。认不出也不要紧 —— 那是「这一声还没教过」，不是他做错了。"
+            android:textColor="@color/text_faint"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/btnTryOnce"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="听一声试试"
+            android:textColor="@color/accent"
+            android:textSize="17sp" />
+
+        <!-- ==================== 状态行 ==================== -->
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="5dp"
+            android:minHeight="56dp"
+            android:padding="14dp"
+            android:textColor="@color/text_dim"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <!-- ==================== 边界说明 ==================== -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:lineSpacingExtra="4dp"
+            android:text="两个意思之间差别要大一点（比如「疼」和「要翻身」），太像的录法设备分不开。最多教四个 —— 能稳稳分清四个，比含糊地分清十个有用。\n\n他发出来的声音只留在这台手机里，不会传给谁。"
+            android:textColor="@color/text_faint"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

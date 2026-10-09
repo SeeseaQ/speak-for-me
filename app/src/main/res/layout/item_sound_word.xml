@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「已经教过的」里的**一个意思**。
+
+  ⚠️ 根节点的 layout_width / layout_height 必须是**显式值**，不能只写在 style 里。
+     父容器 inflate 时通过 generateLayoutParams(attrs) 取这两个属性，
+     放 style 里不保证被解析到 —— 缺了会在**真机运行时**抛
+     "You must supply a layout_width attribute"，编译 / Lint / 静态检查**全都查不出**。
+     （2026-10-05 真机崩溃后定的规矩。）
+
+  ★ 状态那一行（tvState）是这个卡片的重点，不是装饰：
+    它要说清"现在能不能用"。少了它，家属录了两遍没反应，
+    只会以为设备坏了 —— 而其实是样本还不够。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:background="@drawable/bg_card"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="14dp"
+    android:paddingTop="12dp"
+    android:paddingRight="10dp"
+    android:paddingBottom="12dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:textColor="@color/text_dim"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- 「录一声」：这是这一页用得最多的动作，给足面积 -->
+    <TextView
+        android:id="@+id/btnRecord"
+        android:layout_width="wrap_content"
+        android:layout_height="46dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_ghost"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:minWidth="88dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:text="录一声"
+        android:textColor="@color/accent"
+        android:textSize="15sp" />
+
+    <!-- 改名 / 删除。刻意做小、而且不用「删除」两个字占位 —— 它是低频动作，
+         不该和「录一声」抢注意力；但也不能藏到找不到。 -->
+    <TextView
+        android:id="@+id/btnMore"
+        android:layout_width="40dp"
+        android:layout_height="46dp"
+        android:layout_marginStart="2dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="⋯"
+        android:textColor="@color/text_faint"
+        android:textSize="20sp" />
+</LinearLayout>

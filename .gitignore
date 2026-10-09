@@ -50,6 +50,13 @@ _shots/
 app/src/main/assets/face_landmarker.task
 app/src/main/assets/*.task.part
 
+# yamnet_embedding.tflite（12.9 MB，YAMNet 嵌入模型）
+#   用途见 core/SoundVocabulary.kt —— 把一小段声音变成 1024 个数字，
+#   让"认得出老人自己那一声"变成量距离。同样是第三方二进制，靠脚本拉：
+#   python tools/fetch_audio_model.py
+app/src/main/assets/yamnet_embedding.tflite
+app/src/main/assets/*.tflite.part
+
 
 # Python 字节码（tools/ 下几个验证脚本跑起来就会有）
 __pycache__/

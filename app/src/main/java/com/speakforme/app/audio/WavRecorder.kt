@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import com.speakforme.app.core.SoundFrames
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.RandomAccessFile
@@ -33,8 +34,64 @@ class WavRecorder(private val outFile: File) {
         const val SAMPLE_RATE = 16000
         private const val CHANNEL = AudioFormat.CHANNEL_IN_MONO
         private const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
-        private const val VOICE_PEAK = 1600 // 约 5% 满量程，能滤掉翻身的摩擦声
+
+        /**
+         * "这一段有没有人说话"的线（约 5% 满量程，能滤掉翻身的摩擦声）。
+         *
+         * 🔴 值本身定义在 `core/SoundFrames` 里，这里只是引用 —— 因为**有两个地方要用它**：
+         *   录音层拿它判断"要不要送去识别"，切段那一层拿它切出"他哼的是哪一声"。
+         *   两处各写一个字面量、然后漂了，会出很怪的 bug：
+         *   录音层认为有人说话、切段层认为全是静音 ⇒ 拿去比对的声音被切成空，
+         *   表现为"教了但怎么都不认"，而且查不出来。
+         */
+        private const val VOICE_PEAK = SoundFrames.VOICE_PEAK
         private const val MAX_WAIT_MS = 4000L
+
+        /**
+         * 把一个 [writeWav] 写出来的 WAV 读回 16 bit PCM。
+         *
+         * ★ 它是给「他自己的声音」那条线用的：录完之后要拿原始采样去算嵌入，
+         *   而 [stop] 只交出文件。让调用方自己去 `readBytes().drop(44)` 是危险的 ——
+         *   44 是当前这份头的长度，以后有人往头里加一个块，那个数字就错了，
+         *   而**错位读出来的数在一段余弦里看起来"也是有值的"**，不会报错。
+         *   ⇒ 所以这里按块解析，找 `data`。
+         *
+         * @return PCM 采样；文件不是 WAV、没有 data 块、或长度是奇数时返回 null
+         */
+        fun readPcm16(wav: File): ShortArray? {
+            val bytes = try {
+                wav.readBytes()
+            } catch (_: Throwable) {
+                return null
+            }
+            if (bytes.size < 12) return null
+
+            // 从 12 开始：跳过 "RIFF" + 文件长度 + "WAVE"
+            var off = 12
+            while (off + 8 <= bytes.size) {
+                val id = String(bytes, off, 4, Charsets.US_ASCII)
+                val size = leInt(bytes, off + 4)
+                if (size < 0) return null // 坏文件：负数会让 off 往回走，变成死循环
+                if (id == "data") {
+                    val start = off + 8
+                    val n = minOf(size, bytes.size - start)
+                    if (n < 2) return null
+                    return ShortArray(n / 2) { i -> leShort(bytes, start + i * 2) }
+                }
+                // 块长度按偶数对齐（RIFF 的规定）
+                off += 8 + size + (size and 1)
+            }
+            return null
+        }
+
+        private fun leInt(b: ByteArray, at: Int): Int =
+            (b[at].toInt() and 0xFF) or
+                ((b[at + 1].toInt() and 0xFF) shl 8) or
+                ((b[at + 2].toInt() and 0xFF) shl 16) or
+                ((b[at + 3].toInt() and 0xFF) shl 24)
+
+        private fun leShort(b: ByteArray, at: Int): Short =
+            (((b[at + 1].toInt() and 0xFF) shl 8) or (b[at].toInt() and 0xFF)).toShort()
     }
 
     private var record: AudioRecord? = null

@@ -109,6 +109,22 @@
             android:label="药单"
             android:screenOrientation="portrait" />
 
+        <!--
+          「他自己的声音」—— 家属教设备认他的声音的地方。**只给家属看**，
+          老人屏幕上永远不出现这一页。
+
+          ★ 入口同样放在设置页里（和护理记录一个道理）：设置本身要长按 2 秒才进，
+            防病人误触；而这一页录的是"他本人发出来的声音"，
+            误触进去按到录音，会录下一段他自己都不知道在被录的东西。
+
+          竖屏锁死：卡片是按竖屏排的。
+        -->
+        <activity
+            android:name=".SoundActivity"
+            android:exported="false"
+            android:label="他自己的声音"
+            android:screenOrientation="portrait" />
+
         <!-- 床边常驻服务：START_STICKY，被系统杀掉后自己回来 -->
         <service
             android:name=".service.BedsideService"

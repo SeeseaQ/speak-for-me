@@ -81,6 +81,13 @@ class SettingsActivity : AppCompatActivity() {
             startActivity(Intent(this, CareActivity::class.java))
         }
 
+        // 「他自己的声音」同样是家属侧，而且比护理记录更该藏在设置里 ——
+        // 它会打开麦克风录下病人本人发出来的声音，误触进去按到录音，
+        // 录下的是他自己都不知道在被录的东西（见 AndroidManifest 里的说明）。
+        b.btnSound.setOnClickListener {
+            startActivity(Intent(this, SoundActivity::class.java))
+        }
+
         b.tvStatus.text = diagnostics() +
             "\n\n长按「保存」= 清空离线语音包" +
             "\n长按「测试云端」= 预生成离线语音包"

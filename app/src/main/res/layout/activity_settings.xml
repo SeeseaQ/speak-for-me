@@ -207,6 +207,27 @@
             android:textColor="@color/text_dim"
             android:textSize="16sp" />
 
+        <!--
+          「他自己的声音」的入口。
+
+          ⚠️ 放在设置页里（设置本身要长按 2 秒才进得来）是**刻意的**：
+             这一页会打开麦克风录下"病人本人发出来的声音"，
+             误触进去按到录音，会录下一段他自己都不知道在被录的东西。
+             而床边那台设备平时就在病人手边。
+        -->
+        <TextView
+            android:id="@+id/btnSound"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="他自己的声音（只给家属看）"
+            android:textColor="@color/text_dim"
+            android:textSize="16sp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
