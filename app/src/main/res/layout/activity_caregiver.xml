@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  照护者首页（家属 / 护工自己的手机）—— 2026-10-11 拆模式。
+  · 最上面是「他发来的消息」：第三步接上云端中转之前，这里先放占位说明
+  · 下面是现有的护理页面入口（护理记录、用药）
+  · 家属 / 护工不打字（红线 2）：只有点
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="24dp"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp"
+        android:paddingTop="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="照护者 · 替你开口"
+            android:textColor="@color/text_faint"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tvElder"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/text"
+            android:textSize="28sp"
+            android:textStyle="bold" />
+
+        <!-- 消息：床边发来的。第三步（云端中转）接通前是占位 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="他发来的消息"
+            android:textColor="@color/text_dim"
+            android:textSize="17sp" />
+
+        <TextView
+            android:id="@+id/tvMessages"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:lineSpacingExtra="6dp"
+            android:minHeight="160dp"
+            android:padding="16dp"
+            android:textColor="@color/text_dim"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/btnCareLog"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="22dp"
+            android:background="@drawable/bg_btn_yes"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="看护理记录、现在该做什么"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnMeds"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_btn_no"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="改他的用药"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnSwitchRole"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="28dp"
+            android:background="@drawable/bg_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="这台手机改成放在病人床边（长按）"
+            android:textColor="@color/text_dim"
+            android:textSize="16sp" />
+    </LinearLayout>
+</ScrollView>

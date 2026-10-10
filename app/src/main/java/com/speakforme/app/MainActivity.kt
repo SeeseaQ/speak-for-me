@@ -36,6 +36,7 @@ import com.speakforme.app.core.Report
 import com.speakforme.app.core.Turn
 import com.speakforme.app.databinding.ActivityMainBinding
 import com.speakforme.app.face.FaceChannel
+import com.speakforme.app.ui.AvatarView
 import com.speakforme.app.service.BedsideService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -193,10 +194,38 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 身份选择页的返回：选了照护者 ⇒ 去照护者首页；选了床边 ⇒ 接着走原来的首启引导（通道 → 方言）。 */
+    private val pickRole = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        if (Config.role == Role.CAREGIVER) {
+            startActivity(Intent(this, CaregiverActivity::class.java))
+            finish()
+            return@registerForActivityResult
+        }
+        when {
+            !Config.channelsChosen -> pickChannels.launch(ChannelPickerActivity.intent(this))
+            !Config.dialectChosen -> openDialectPicker(onboarding = true)
+            else -> {
+                sessionStarted = true
+                startSession()
+                if (Config.lockTask) b.root.post { tryLockTask() }
+            }
+        }
+    }
+
     // ================================================================= 生命周期
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // ★ 2026-10-11 拆成两个模式：这台是家属 / 护工自己的手机 ⇒ 直接去照护者首页，
+        //   床边那一套（常驻服务、麦克风、摄像头、屏幕固定）一样都不启动。
+        if (Config.roleChosen && Config.role == Role.CAREGIVER) {
+            startActivity(Intent(this, CaregiverActivity::class.java))
+            finish()
+            return
+        }
+
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
 
@@ -216,6 +245,12 @@ class MainActivity : AppCompatActivity() {
         )
         bindClicks()
         BedsideService.start(this)
+
+        // ⓪ 第一次打开：先问这台手机给谁用（病人床边 / 家属护工）。选了照护者就不往下走了
+        if (!Config.roleChosen) {
+            b.root.post { pickRole.launch(Intent(this, RolePickerActivity::class.java)) }
+            return
+        }
 
         // ★ 第一次装好打开：先让他把「这台设备讲哪种话」定下来，再开第一问。
         //   为什么非要先问不可：不问的话老人听到的是默认普通话，
@@ -279,6 +314,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (!::speaker.isInitialized) return // 照护者手机：onCreate 里直接转走了，什么都没建
         speaker.shutdown()
         voice.cancel()
         face?.release()
@@ -317,6 +353,11 @@ class MainActivity : AppCompatActivity() {
             shareResult()
             true
         }
+        // 结论页的 ✓ 换成了笑脸形象，长按分享的入口跟着挪过去
+        b.avatarResult.setOnLongClickListener {
+            shareResult()
+            true
+        }
     }
 
     private fun startSession() {
@@ -336,7 +377,9 @@ class MainActivity : AppCompatActivity() {
         b.resultGroup.visibility = View.GONE
         b.askGroup.visibility = View.VISIBLE
         // 「他刚说了一句」属于语音通道。配置成只用按键时，它只会变成误触源，直接收起来。
-        b.btnSaid.visibility = if (Config.inputMode.usesVoice) View.VISIBLE else View.GONE
+        // 病人模式（2026-10-11）：「他刚说了一句」是家属在床边按的，不该摆在病人面前。
+        // 它要做的事（他主动开口 → 听懂 → 往下问）第二步交给 Agent。
+        b.btnSaid.visibility = View.GONE
         b.btnSaid.text = getString(R.string.btn_said)
         step()
     }
@@ -427,9 +470,19 @@ class MainActivity : AppCompatActivity() {
 
         val e = ++epoch
         b.tvHint.text = hintText()
+        setAvatar(AvatarView.State.SPEAKING)
         speaker.speak(q.text) {
             if (e == epoch && phase == Phase.ASKING) armWaiters(e, q)
         }
+    }
+
+    /**
+     * 形象的状态 = 设备此刻在干什么。他不识字，也看得出是在说、在听还是在想。
+     * 只在主线程调。
+     */
+    private fun setAvatar(s: AvatarView.State) {
+        b.avatar.state = s
+        b.tvAvatarState.text = AvatarView.label(s)
     }
 
     /**
@@ -443,6 +496,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun armWaiters(e: Int, q: Question) {
         b.tvHint.text = hintText()
+        setAvatar(AvatarView.State.LISTENING)
 
         voice.listen { j -> if (e == epoch) onVoiceJudged(j) }
         // 面部通道与声音**并列**开着，谁先答算谁的 —— 跟声音与按键的关系完全一样。
@@ -468,6 +522,7 @@ class MainActivity : AppCompatActivity() {
         voice.cancel() // 已经有人作答了，别再听
         face?.stopListening() // 同上 —— 也别再看了
         epoch++ // 让所有等待回调失效
+        setAvatar(AvatarView.State.THINKING)
         engine.answer(q, a)
         step()
     }
@@ -570,6 +625,7 @@ class MainActivity : AppCompatActivity() {
         if (phase != Phase.ASKING) return
         val e = ++epoch
         b.tvHint.text = hintText()
+        setAvatar(AvatarView.State.SPEAKING)
         speaker.speak(q.text) {
             if (e == epoch && phase == Phase.ASKING) armWaiters(e, q)
         }
@@ -582,6 +638,7 @@ class MainActivity : AppCompatActivity() {
 
         showResultPage(canReject = true)
         b.tvResultIcon.text = "✓"
+        b.avatarResult.state = AvatarView.State.HAPPY
         // 大字给老人确认用的是**第一人称**（他说得出口的话）
         b.tvResult.text = spoken
         resultSentence = report
@@ -633,6 +690,8 @@ class MainActivity : AppCompatActivity() {
         resultNeedId = null
         showResultPage(canReject = false)
         b.tvResultIcon.text = "？"
+        // 没问出来：不笑（那会像在笑他），也不皱眉（那会像在怪他）—— 安静地「想一想」，然后去叫人
+        b.avatarResult.state = AvatarView.State.THINKING
         b.tvResult.text = getString(R.string.fallback_note)
         resultSentence = "老人这边说不清楚，麻烦过去看一眼。"
         b.tvResultDetail.text = withCareNote(
@@ -851,6 +910,8 @@ class MainActivity : AppCompatActivity() {
     private fun refreshDialectBar() {
         val name = Config.dialect.ifBlank { getString(R.string.dialect_plain) }
         b.tvDialectBar.text = getString(R.string.dialect_bar_fmt, Config.dialectDisplay(name))
+        // 病人模式（2026-10-11）：换方言是家属的事，入口在设置页（长按 2 秒）。病人屏上不留
+        b.tvDialectBar.visibility = View.GONE
     }
 
     private fun tryLockTask() {

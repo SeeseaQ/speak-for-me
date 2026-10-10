@@ -149,6 +149,19 @@
             android:label="认识您"
             android:screenOrientation="portrait" />
 
+        <!-- 2026-10-11 拆两个模式：首次打开问「这台手机给谁用」；家属 / 护工手机的首页 -->
+        <activity
+            android:name=".RolePickerActivity"
+            android:exported="false"
+            android:label="这台手机给谁用"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".CaregiverActivity"
+            android:exported="false"
+            android:label="照护者"
+            android:screenOrientation="portrait" />
+
         <!-- 床边常驻服务：START_STICKY，被系统杀掉后自己回来 -->
         <service
             android:name=".service.BedsideService"

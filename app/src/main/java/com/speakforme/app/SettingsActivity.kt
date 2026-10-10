@@ -90,6 +90,22 @@ class SettingsActivity : AppCompatActivity() {
         b.btnYesNo.setOnClickListener {
             startActivity(Intent(this, YesNoActivity::class.java))
         }
+        // 床边 → 照护者：要停掉床边那一套（常驻服务），并把主页面关掉，免得它还在背后问
+        b.btnToCaregiver.setOnClickListener {
+            Toast.makeText(this, "按住不放才会改，防止手滑", Toast.LENGTH_SHORT).show()
+        }
+        b.btnToCaregiver.setOnLongClickListener {
+            Config.role = Role.CAREGIVER
+            Config.roleChosen = true
+            Config.save(this)
+            stopService(Intent(this, com.speakforme.app.service.BedsideService::class.java))
+            startActivity(
+                Intent(this, CaregiverActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            )
+            finish()
+            true
+        }
 
         b.tvStatus.text = diagnostics() +
             "\n\n长按「保存」= 清空离线语音包" +

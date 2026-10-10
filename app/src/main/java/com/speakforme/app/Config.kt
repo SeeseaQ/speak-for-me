@@ -278,6 +278,18 @@ object Config {
      */
     var channelsChosen: Boolean = false
 
+    /**
+     * 这台手机是放在**病人床边**的，还是**家属 / 护工**自己的（2026-10-11 用户拍板拆成两个模式）。
+     *
+     * ★ 两种身份是两台手机，不是一台手机上的两个页面：
+     *   护工一个人管 8–12 床、整天在走，家属多半不在床边 —— 消息得送到**他们自己的手机**上。
+     *   床边那台只给病人用：卡通形象 + 问句 + 三个大键，家属的东西不出现在他面前。
+     */
+    var role: Role = Role.BEDSIDE
+
+    /** 身份**问过没有**。同 [dialectChosen] 的理由：没选过和选了默认值，存储上长得一样。 */
+    var roleChosen: Boolean = false
+
     /** 有 Key 才算能上云。 */
     val cloudEnabled: Boolean get() = apiKey.isNotBlank()
 
@@ -347,6 +359,9 @@ object Config {
         // 老版本没有这个标记。那时候「能出声」就是全部能力，已经问过了，
         // 所以用「旧值存在」当默认 —— 别让老设备升级后被多问一遍。
         channelsChosen = sp.getBoolean(K_CH_CHOSEN, sp.contains(K_VOICE_ANSWER))
+        role = runCatching { Role.valueOf(sp.getString(K_ROLE, null) ?: "") }.getOrDefault(Role.BEDSIDE)
+        // 老版本没有身份这回事：已经走完首启（选过通道）的那台，就是放在床边的 —— 别让它升级后被多问一遍
+        roleChosen = sp.getBoolean(K_ROLE_CHOSEN, channelsChosen)
     }
 
     fun save(ctx: Context) {
@@ -374,6 +389,8 @@ object Config {
             putBoolean(K_CH_VOICE, channels.voice)
             putBoolean(K_CH_FACE, channels.face)
             putBoolean(K_CH_CHOSEN, channelsChosen)
+            putString(K_ROLE, role.name)
+            putBoolean(K_ROLE_CHOSEN, roleChosen)
         }.apply()
     }
 
@@ -399,6 +416,8 @@ object Config {
     private const val K_CH_VOICE = "chVoice"
     private const val K_CH_FACE = "chFace"
     private const val K_CH_CHOSEN = "channelsChosen"
+    private const val K_ROLE = "role"
+    private const val K_ROLE_CHOSEN = "roleChosen"
 
     /**
      * 兼容旧版本存下来的**自由文本**方言指令。
@@ -441,4 +460,13 @@ object Config {
         inputMode = if (cap.voice) InputMode.BOTH else InputMode.TOUCH_ONLY
         channelsChosen = true
     }
+}
+
+/** 这台手机给谁用（见 [Config.role]）。 */
+enum class Role {
+    /** 放在病人床边：病人模式。 */
+    BEDSIDE,
+
+    /** 家属 / 护工自己的手机：照护者模式。 */
+    CAREGIVER,
 }

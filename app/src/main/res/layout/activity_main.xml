@@ -130,7 +130,10 @@
             android:paddingRight="14dp"
             android:paddingTop="8dp">
 
-            <!-- 中间问句区：问句是全屏最亮的字；大类只是它头上的一个小标签 -->
+            <!--
+              中间区（2026-10-11 病人模式）：上面是卡通形象，下面是问句。
+              形象是他的「说话对象」—— 不识字也看得出设备在说、在听、还是在想（AvatarView）。
+            -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -138,7 +141,22 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
-                <!-- 大类（「身体」「生理」…）。原来是 64sp 亮蓝，比问句还抢眼；现在降成琥珀小标签 -->
+                <com.speakforme.app.ui.AvatarView
+                    android:id="@+id/avatar"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:contentDescription="陪他说话的小人" />
+
+                <TextView
+                    android:id="@+id/tvAvatarState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:textColor="@color/text_dim"
+                    android:textSize="18sp" />
+
+                <!-- 大类（「身体」「生理」…）。病人模式不显示：他不识字，多一个标签就多一处要看的 -->
                 <TextView
                     android:id="@+id/tvIcon"
                     android:layout_width="wrap_content"
@@ -150,18 +168,19 @@
                     android:paddingTop="4dp"
                     android:text="？"
                     android:textColor="@color/accent"
-                    android:textSize="18sp" />
+                    android:textSize="18sp"
+                    android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/tvQuestion"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="10dp"
                     android:gravity="center"
-                    android:lineSpacingExtra="10dp"
+                    android:lineSpacingExtra="8dp"
                     android:text="准备好了"
                     android:textColor="@color/text"
-                    android:textSize="40sp"
+                    android:textSize="36sp"
                     android:textStyle="bold" />
 
                 <!-- 只有这一行提示。「第 N 问 · 已排除 M 种」是给护工的，挪到结论页的详情里了 -->
@@ -169,7 +188,7 @@
                     android:id="@+id/tvHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="22dp"
+                    android:layout_marginTop="12dp"
                     android:gravity="center"
                     android:lineSpacingExtra="4dp"
                     android:text="@string/hint_answers"
@@ -255,6 +274,13 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
+                <!-- 结论页：同一个形象，笑着把他的话说出来（长按它 = 分享，原 tvResultIcon 的入口） -->
+                <com.speakforme.app.ui.AvatarView
+                    android:id="@+id/avatarResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="160dp"
+                    android:contentDescription="陪他说话的小人" />
+
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -270,7 +296,8 @@
                     android:layout_marginTop="10dp"
                     android:text="✓"
                     android:textColor="@color/accent"
-                    android:textSize="64sp" />
+                    android:textSize="64sp"
+                    android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/tvResult"
