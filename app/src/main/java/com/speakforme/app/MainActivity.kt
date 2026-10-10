@@ -147,6 +147,9 @@ class MainActivity : AppCompatActivity() {
     /** 刚从方言选择页回来、且会话已经在跑 —— 见 [onResume]。 */
     private var replayAfterPick = false
 
+    /** 离开这一页时正在等他回答 —— 回来要重念那一问（见 [onPause]）。 */
+    private var askInterrupted = false
+
     /**
      * 通道选择页的返回。
      *
@@ -249,8 +252,10 @@ class MainActivity : AppCompatActivity() {
         if (phase == Phase.ASKING) current?.let { b.tvQuestion.text = it.text }
         // 刚在方言选择页换了一种话：把当前这一问用新声音重念一遍。
         // 不重念的话，改完回来「没反应」，人会以为没改成 —— 下一问才生效就太晚了。
-        if (replayAfterPick) {
+        // 从别的页面回来时，那一问在离开时被打断了（见 onPause）—— 也重念一遍再等他答
+        if (replayAfterPick || askInterrupted) {
             replayAfterPick = false
+            askInterrupted = false
             repeatQuestion()
         }
         requestMissingPermissions()
@@ -263,6 +268,13 @@ class MainActivity : AppCompatActivity() {
         voice.cancel()
         // 摄像头同理，而且更该关：它比麦克风更有"被盯着"的感觉，也更费电
         face?.stopListening()
+        // 🔴 也别再问了。2026-10-11 真机：进了「认识您」页，下面的主页面还在每 45 秒
+        //    超时一次、记一个「没反应」、接着念下一问 ——「是不是身上难受」一直在背后响，
+        //    还被「认识您」页的麦克风当成声音录进去。
+        //    epoch++ 让所有在途的等待 / 念完回调作废；回来时由 onResume 重念这一问。
+        if (phase == Phase.ASKING && current != null) askInterrupted = true
+        epoch++
+        speaker.stop()
     }
 
     override fun onDestroy() {

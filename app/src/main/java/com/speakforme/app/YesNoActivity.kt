@@ -34,7 +34,7 @@ import com.speakforme.app.core.VoiceOwner
 import com.speakforme.app.core.VoiceProfile
 import com.speakforme.app.core.VoiceSample
 import com.speakforme.app.core.VoiceText
-import com.speakforme.app.core.YesNoLearner
+import com.speakforme.app.core.YesNoClassifier
 import com.speakforme.app.databinding.ActivityYesNoBinding
 import com.speakforme.app.face.FaceChannel
 import com.speakforme.app.sound.VoiceProfileStore
@@ -43,7 +43,8 @@ import java.util.concurrent.Executors
 
 /**
  * 「认识您」—— 第 0 层：Agent 自己出题，学他怎么表示「是」和「不是」。
- * （设计见 docs/DESIGN.md §4 第 0 层；判定逻辑在 [YesNoLearner]，这里只负责问、看、听、记）
+ * （设计见 docs/DESIGN.md §4 第 0 层；判定逻辑在 [YesNoClassifier]，这里只负责问、看、听、记）
+ * （2026-10-11 起用每人一个小分类器，替代 YesNoLearner 的手写规则 —— 理由见 YesNoClassifier 文件头）
  *
  * ══════════════════════════════════════════════════════════════════
  * 两个阶段（2026-10-10 用户拍板）
@@ -78,6 +79,11 @@ class YesNoActivity : AppCompatActivity() {
     companion object {
         /** 一次坐下来「学」最多几题。卒中后的人容易累 —— 宁可少问，下次接着学（记忆文件是累计的）。 */
         private const val MAX_LEARN = 12
+        private const val EMPTY_TO_PAUSE = 2
+        /** 暂停时连着看到他的脸这么多帧（约 2 秒）就接着来。 */
+        private const val RESUME_FACE_FRAMES = 16
+        private const val SAY_PAUSE = "我先等等您。您看着我，我们再接着来。"
+        private const val SAY_RESUME = "好，我们接着来。"
         /** 自己验证要连着对几道。 */
         private const val VERIFY_NEEDED = 2
 
@@ -110,7 +116,7 @@ class YesNoActivity : AppCompatActivity() {
         private const val SAY_RECHECK = "我们上次认识过了。我再问两道，看我还认不认得。"
     }
 
-    private enum class Phase { IDLE, INTRO, BASELINE, CUE, ASKING, WINDOW, FEEDBACK, DONE }
+    private enum class Phase { IDLE, INTRO, BASELINE, CUE, ASKING, WINDOW, FEEDBACK, PAUSED, DONE }
 
     /** 现在是在学、在自己验证，还是已经学会了。 */
     private enum class Mode { LEARN, VERIFY, LEARNED }
@@ -122,9 +128,9 @@ class YesNoActivity : AppCompatActivity() {
     private var tone: ToneGenerator? = null
     private val main = Handler(Looper.getMainLooper())
 
-    private val learner = YesNoLearner()
+    private val learner = YesNoClassifier()
     private val trials = ArrayList<AnchorTrial>()
-    private var learned: YesNoLearner.Result = learner.learn(emptyList())
+    private var learned: YesNoClassifier.Model = learner.train(emptyList())
 
     private var phase = Phase.IDLE
     private var mode = Mode.LEARN
@@ -132,6 +138,14 @@ class YesNoActivity : AppCompatActivity() {
     private var epoch = 0
     private var started = false
     private var learnedThisSession = 0
+
+    /**
+     * 连着几题既没看到他的脸、也没听到他哼、也没按键。
+     * 到 [EMPTY_TO_PAUSE] 就停下来等 —— 2026-10-11 真机：受试离开了，页面还一题一题往下问，
+     * 记了 8 道空题。他不在 / 不想答的时候还往下问，就是在催（红线 3、15）。
+     */
+    private var emptyStreak = 0
+    private var pausedFaceFrames = 0
     private var verifyStreak = 0
     /** 验证阶段第一道的答案 —— 第二道出相反的，保证「是」和「不是」都验到。 */
     private var verifyFirst: Boolean? = null
@@ -206,7 +220,7 @@ class YesNoActivity : AppCompatActivity() {
             val ok = embedder.init()
             main.post { timbreState = if (ok) "已就绪（${embedder.shapes}）" else "用不了（${embedder.lastError ?: embedder.failureReason}）" }
         }
-        learned = learner.learn(trials)
+        learned = learner.train(trials)
         // 上次已经学会并验证过：这次直接进「自己验证」，两道题确认还认得 —— 人会变
         val verifiedBefore = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(K_VERIFIED, 0L) > 0
         mode = if (verifiedBefore && learner.canRead(learned)) Mode.VERIFY else Mode.LEARN
@@ -376,7 +390,7 @@ class YesNoActivity : AppCompatActivity() {
             profile = VoiceProfile()
             getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(K_VERIFIED).apply()
             trials.clear()
-            learned = learner.learn(trials)
+            learned = learner.train(trials)
             mode = Mode.LEARN
             verifyStreak = 0
             verifyFirst = null
@@ -390,6 +404,10 @@ class YesNoActivity : AppCompatActivity() {
 
     /** 按键 = 他这一题的回答。只在等他回答的那几秒里收；其余时候按了也不出错，只是不记。 */
     private fun onKey(a: Answer) {
+        if (phase == Phase.PAUSED) {
+            resumeFromPause()
+            return
+        }
         if (phase != Phase.WINDOW) return
         pressed = a
         closeWindow()
@@ -445,6 +463,21 @@ class YesNoActivity : AppCompatActivity() {
             }
         }
         lastVoice = VoiceReport(shape, verdict, dropped, emb != null)
+
+        // 没看到脸、没听到他哼、也没按键 —— 这一题他不在场，不记、不算题数
+        val sawFace = feats.keys.any { it.startsWith(ResponseFeatures.SHAPE) }
+        if (!sawFace && shape == null && pressed == null) {
+            emptyStreak++
+            if (emptyStreak >= EMPTY_TO_PAUSE) {
+                pause(e)
+            } else {
+                render(null)
+                main.postDelayed({ if (e == epoch) startTrial() }, 1200)
+            }
+            return
+        }
+        emptyStreak = 0
+
         // ★ 读他的答案用「加这一题之前」学到的东西 —— 用这一题学完再猜这一题，等于自己给自己出答案
         val canReadBefore = learner.canRead(learned)
         val guess = if (canReadBefore) learner.predict(feats, learned) else null
@@ -454,7 +487,7 @@ class YesNoActivity : AppCompatActivity() {
         )
         trials.add(trial)
         YesNoStore.append(this, trial)
-        learned = learner.learn(trials)
+        learned = learner.train(trials)
 
         val fact = if (truth) SAY_WAS else SAY_WAS_NOT
         var say = fact
@@ -508,11 +541,25 @@ class YesNoActivity : AppCompatActivity() {
         }
     }
 
-    /** 「您上下点头就是「是」，左右摇头就是「不是」」—— 念给他听、写给家属看。 */
-    private fun howHe(): String {
-        val y = learned.best(true)?.let { ResponseFeatures.zhOf(it.feature) } ?: "…"
-        val n = learned.best(false)?.let { ResponseFeatures.zhOf(it.feature) } ?: "…"
-        return "您${y}就是「是」，${n}就是「不是」"
+    /** 「您哼得短一点就是「是」，哼得长一点就是「不是」」—— 念给他听、写给家属看。 */
+    private fun howHe(): String = YesNoClassifier.howHe(learned)
+
+    /** 停下来等他（见 [emptyStreak]）。看到他的脸 ~2 秒、或者按任意键，就接着来。 */
+    private fun pause(e: Int) {
+        phase = Phase.PAUSED
+        pausedFaceFrames = 0
+        b.tvQuestion.text = "我先等等您"
+        b.tvHint.text = "看着屏幕，或者按任意键，就接着来"
+        render(null)
+        speaker.speak(SAY_PAUSE)
+    }
+
+    private fun resumeFromPause() {
+        if (phase != Phase.PAUSED) return
+        emptyStreak = 0
+        val e = ++epoch
+        phase = Phase.FEEDBACK
+        speaker.speak(SAY_RESUME) { if (e == epoch) startTrial() }
     }
 
     private fun finishSession(say: String, title: String) {
@@ -531,6 +578,7 @@ class YesNoActivity : AppCompatActivity() {
         when (phase) {
             Phase.BASELINE -> baseline.add(e)
             Phase.WINDOW -> answerFrames.add(e)
+            Phase.PAUSED -> if (++pausedFaceFrames >= RESUME_FACE_FRAMES) resumeFromPause()
             else -> Unit
         }
     }
@@ -566,25 +614,25 @@ class YesNoActivity : AppCompatActivity() {
     private var lastVoice: VoiceReport? = null
 
     private fun render(last: Triple<AnchorTrial, Answer?, Map<String, Float>>?) {
-        val r = learned
-        val recent = learner.recent(trials)
+        val m = learned
         val sb = StringBuilder()
         sb.append(
-            when (mode) {
-                Mode.LEARN -> "【正在学】最近的题：答案是 ${recent.count { it.truth }}/3 · 答案不是 ${recent.count { !it.truth }}/3"
-                Mode.VERIFY -> "【自己验证】已连着读对 $verifyStreak/$VERIFY_NEEDED 道"
-                Mode.LEARNED -> "【✔ 学会了】${howHe()}"
+            when {
+                phase == Phase.PAUSED -> "【等您】连着 $EMPTY_TO_PAUSE 题没看到您、也没听到您 —— 看着屏幕或按任意键就接着来"
+                mode == Mode.LEARN -> "【正在学】答案是 ${m.yesTrials} 道 · 答案不是 ${m.noTrials} 道（每边至少 3 道）"
+                mode == Mode.VERIFY -> "【自己验证】已连着读对 $verifyStreak/$VERIFY_NEEDED 道"
+                else -> "【✔ 学会了】${howHe()}"
             }
         ).append('\n')
-        sb.append("「是」　").append(cueText(r.best(meansYes = true))).append('\n')
-        sb.append("「不是」").append(cueText(r.best(meansYes = false))).append('\n')
-        sb.append("记忆里共 ${trials.size} 题")
-        if (r.faceless > 0) sb.append(" · 没看到也没听到 ${r.faceless} 题")
-        if (r.contradicted > 0) sb.append(" · 按键与答案不一致、不算 ${r.contradicted} 题")
-        if (r.refuted.isNotEmpty()) {
-            sb.append("\n后来在另一边也出现过、不再算：")
-                .append(r.refuted.take(6).joinToString("、") { ResponseFeatures.zhOf(it) })
+        if (m.features.isEmpty()) {
+            sb.append("还没看出哪一项能分开「是」和「不是」\n")
+        } else {
+            sb.append("看的是：").append(m.features.joinToString("、") { YesNoClassifier.describe(it) })
+            sb.append("\n自测（每次拿掉一道再读它）：读对 ${m.looCorrect}/${m.looTotal}")
+            sb.append(if (learner.canRead(m)) " ✔" else " —— 还不够稳，再学几道").append('\n')
         }
+        sb.append("记忆里共 ${trials.size} 题")
+        if (m.contradicted > 0) sb.append(" · 按键与答案不一致、不算 ${m.contradicted} 题")
         b.tvLearned.text = sb.toString()
 
         if (last == null) {
@@ -622,6 +670,11 @@ class YesNoActivity : AppCompatActivity() {
                 }
             }
             guess?.let { append("\nAgent 读到的：「${if (it == Answer.YES) "是" else "不是"}」") }
+            if (learner.canRead(learned)) {
+                learner.probYes(feats, learned.features)?.let {
+                    append("\n按现在学到的，这一题像「是」的把握 ${(it * 100).toInt()}%")
+                }
+            }
         }
     }
 
@@ -631,15 +684,6 @@ class YesNoActivity : AppCompatActivity() {
         k == ResponseFeatures.VOICE_LOUD -> v / 20f
         k.startsWith(ResponseFeatures.VOICE) -> v
         else -> v
-    }
-
-    private fun cueText(c: YesNoLearner.Cue?): String {
-        if (c == null) return "还没看出来"
-        val what = ResponseFeatures.zhOf(c.feature)
-        val on = ResponseFeatures.amount(c.feature, c.weakestOnSide)
-        val off = ResponseFeatures.amount(c.feature, c.strongestOffSide)
-        val state = if (c.status == YesNoLearner.Status.CONFIRMED) "✔" else "像是，还在学"
-        return "$what（每次至少 $on，另一边最多 $off · ${c.onSideCount}/${c.offSideCount} 次）$state"
     }
 
     private val diagTick = object : Runnable {
