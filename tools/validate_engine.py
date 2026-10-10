@@ -16,6 +16,7 @@
     python tools/validate_engine.py --trace N06     # 看某一个需求的逐问过程
     python tools/validate_engine.py --ablation      # 消融实验：信息增益 vs 固定顺序 vs 随机顺序
     python tools/validate_engine.py --sweep         # 参数包络扫描（softMax × stopConfidence）
+    python tools/validate_engine.py --noise         # 容错实验：混进旁人的回答，现状 vs 带把握度
 
 --ablation 与 --sweep 是照着 KWickChat（剑桥 IUI 2022）的 envelope analysis 做的：
 那条方法论的意思是 —— **在没法做真人试验的时候，把系统拆成关键函数与参数，
@@ -52,6 +53,10 @@ SOFT_MAX = 11
 HARD_MAX = 20
 FALLBACK_CONFIDENCE = 0.30
 STAGE_BONUS = 0.0
+# 「这个回答真是他给的」的三档（ConvergenceEngine.TRUSTED / DOUBTFUL / MAX_RECHECK）
+TRUSTED = 0.8
+DOUBTFUL = 0.4
+MAX_RECHECK = 2
 
 
 def parse():
@@ -125,6 +130,9 @@ class Engine:
         self.strategy = strategy
         self.seq_questions = seq_questions or []
         self.rng = rng
+        self.rechecks = {}
+        self.answered = 0
+        self.confirm_before_done = False
 
     def ranking(self):
         items = [(n, self.belief.get(n["id"], 0.0)) for n in self.needs]
@@ -140,11 +148,11 @@ class Engine:
         if self.unknown_streak >= 2:
             return ("fallback", conf, "连着两次没有回应")
         if not best_is_unknown and conf >= STOP_CONFIDENCE:
-            return ("done", best, conf, "把握度够")
+            return self.done(best, conf, "把握度够")
         if not best_is_unknown and (conf - second) >= 0.40 and conf >= 0.60:
-            return ("done", best, conf, "前两名拉开")
+            return self.done(best, conf, "前两名拉开")
         if not best_is_unknown and len(self.asked) >= SOFT_MAX and conf >= FALLBACK_CONFIDENCE:
-            return ("done", best, conf, "软上限收口")
+            return self.done(best, conf, "软上限收口")
         # 软上限之后不再按信息增益空转 —— 直接把当前最像的那件事问出来做最后确认。
         # 逻辑：老人已经答了十几轮「不是」，这时候问「是不是眼睛不舒服？」是最自然的收口，
         # 而且一次就能定案（是 → 把握度直接上去；不是 → 认输转人工）。
@@ -156,7 +164,7 @@ class Engine:
                     if q is not None:
                         return ("ask", q, conf)
             return ("fallback", conf, "问了几轮还是散着")
-        if len(self.asked) >= HARD_MAX:
+        if len(self.asked) >= HARD_MAX or self.answered >= HARD_MAX:
             return ("fallback", conf, "问到上限还没收敛")
 
         q = self.pick()
@@ -194,13 +202,37 @@ class Engine:
                 best_score, best_q = score, q
         return best_q
 
-    def answer(self, q, yes):
-        self.asked.add(q["id"])
+    def done(self, best, conf, why):
+        """同 ConvergenceEngine.done：有打折的回答时，先把这个候选问出来向他确认。"""
+        if self.confirm_before_done:
+            qid = "Q_" + best["id"]
+            q = next((x for x in self.questions if x["id"] == qid), None)
+            if q is not None and qid not in self.asked:
+                return ("ask", q, conf)
+        self.confirm_before_done = False
+        return ("done", best, conf, why)
+
+    def answer(self, q, yes, r=1.0):
+        """同 ConvergenceEngine.answer。返回 accepted / weighted / recheck。r 默认 1.0 = 按键。"""
         self.trace.append((q["text"], bool(yes)))
+        seen = self.rechecks.get(q["id"], 0)
+        if r < DOUBTFUL and seen < MAX_RECHECK:
+            self.rechecks[q["id"]] = seen + 1
+            return "recheck"
+        w = 1.0 if r >= TRUSTED else r
+        if w >= 1.0 or seen >= 1:
+            self.asked.add(q["id"])
+        else:
+            self.rechecks[q["id"]] = seen + 1
+        if w < 1.0:
+            self.confirm_before_done = True
+        self.answered += 1
         for n in self.needs:
             p = p_yes(q, n["id"])
-            self.belief[n["id"]] *= p if yes else (1 - p)
+            lik = p if yes else (1 - p)
+            self.belief[n["id"]] *= w * lik + (1 - w) * 0.5
         self.belief = normalize(self.belief)
+        return "accepted" if w >= 1.0 else "weighted"
 
 
 def simulate(needs, questions, target, strategy="info_gain", seq_questions=None, rng=None):
@@ -381,6 +413,70 @@ def sweep(needs, questions):
     print("      当前产品取值：softMax=%d, stopConf=%.2f" % orig)
 
 
+# ------------------------------------------------------------------ 容错实验（--noise）
+
+def simulate_noisy(needs, questions, target, eps, sep, use_r, rng):
+    """床边不止他一个人出声：每次回答有 eps 的概率其实是旁人说的（和他要什么无关，是/不是各半）。
+
+    「是不是他」打分器（core/VoiceOwner）给出的把握度 r 建模成两团正态：
+      他本人 ~ N(0.6 + sep, 0.15)，旁人 ~ N(0.6 − sep, 0.15)，截到 [0, 1]。
+      sep = 0 ⇒ 打分器毫无区分力（r 全在 0.6 上下）；sep 越大越准。
+    use_r=False ⇒ 现状：引擎不看 r，每句都当他本人说的。
+    引擎返回 recheck 时，同一题再问一遍（MainActivity 的做法）。
+    """
+    e = Engine(needs, questions)
+    turns = 0
+    for _ in range(HARD_MAX * 4):
+        t = e.next_turn()
+        if t[0] != "ask":
+            return e, t, turns
+        q = t[1]
+        while True:
+            turns += 1
+            fake = rng.random() < eps
+            yes = (rng.random() < 0.5) if fake else (p_yes(q, target) >= 0.5)
+            mu = 0.6 - sep if fake else 0.6 + sep
+            r = min(1.0, max(0.0, rng.gauss(mu, 0.15)))
+            if e.answer(q, yes, r if use_r else 1.0) != "recheck":
+                break
+    return e, ("fallback", 0.0, "没跑完"), turns
+
+
+def noise(needs, questions, reps=100):
+    import random as _random
+
+    targets = [n for n in needs if n["id"] != UNKNOWN_ID]
+    print("=" * 76)
+    print("容错实验：床边混进旁人的回答，引擎会不会被带偏")
+    print("=" * 76)
+    print("每格：对 / 错 / 平均问几句（含重问与确认）。每个需求跑 %d 次，折算成 20 个需求。" % reps)
+    print("「错」= 收敛成了别的事 —— 会被当成他的话发给子女，红线 13 的事故。")
+    print("「对」与「错」之外的是「转人工」（叫人来看看），不算事故。\n")
+    print("旁人占比  打分器区分度 |   现状（不看 r）      |   容错（看 r）")
+    for eps in (0.0, 0.1, 0.2, 0.3):
+        for sep in (0.0, 0.15, 0.3):
+            cells = []
+            for use_r in (False, True):
+                rng = _random.Random(20261011)
+                ok = wrong = 0
+                turns = []
+                for n in targets:
+                    for _ in range(reps):
+                        e, out, k = simulate_noisy(needs, questions, n["id"], eps, sep, use_r, rng)
+                        if out[0] == "done":
+                            if out[1]["id"] == n["id"]:
+                                ok += 1
+                                turns.append(k)
+                            else:
+                                wrong += 1
+                f = 20.0 / (len(targets) * reps)
+                cells.append("%5.2f 对 %5.2f 错 %4.1f 句"
+                             % (ok * f, wrong * f, sum(turns) / max(1, len(turns))))
+            print("  %3d%%       %4.2f      | %s | %s" % (eps * 100, sep, cells[0], cells[1]))
+    print("\n注：旁人占比为 0 时「现状」一列就是产品里全程按键的行为（r 恒为 1）。")
+    print("    「区分度 0」那一行是打分器完全没用时的下限 —— 容错仍靠「结论前向他确认」兜住。")
+
+
 def main():
     trace_id = None
     if "--trace" in sys.argv:
@@ -392,6 +488,9 @@ def main():
 
     if "--ablation" in sys.argv:
         ablation(needs, questions)
+        return
+    if "--noise" in sys.argv:
+        noise(needs, questions)
         return
     if "--sweep" in sys.argv:
         sweep(needs, questions)

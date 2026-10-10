@@ -177,4 +177,140 @@ class ConvergenceEngineTest {
         }
         assertTrue("一个能收敛的需求都没有，测试没跑到", checked > 0)
     }
+
+    // ============================================================ 把握度（旁人的声音）
+
+    /** 他本人会怎么答这一问。 */
+    private fun truth(q: Question, target: String): Answer =
+        if (QuestionBank.pYes(q, target) >= 0.5) Answer.YES else Answer.NO
+
+    private fun flip(a: Answer): Answer = if (a == Answer.YES) Answer.NO else Answer.YES
+
+    /**
+     * 跑到收口。第 [fakeAt] 问换成旁人说的反话，把握度 [fakeR]；他本人的回答按 [ownR]。
+     * 引擎说 RECHECK 时同一题再问一遍 —— 再问时是他本人在答（MainActivity 的做法）。
+     */
+    private fun runWithFake(target: String, fakeAt: Int, fakeR: Double, ownR: Double = 1.0): Turn {
+        val e = ConvergenceEngine()
+        var n = 0
+        repeat(40) {
+            val t = e.next()
+            if (t !is Turn.Ask) return t
+            val fake = n++ == fakeAt
+            val heard = if (fake) e.answer(t.question, flip(truth(t.question, target)), fakeR)
+            else e.answer(t.question, truth(t.question, target), ownR)
+            if (heard == Heard.RECHECK) e.answer(t.question, truth(t.question, target), ownR)
+        }
+        return e.next()
+    }
+
+    @Test
+    fun doubtful_answer_is_not_counted_and_asks_again() {
+        val e = ConvergenceEngine()
+        val q = (e.next() as Turn.Ask).question
+        val before = e.ranking().map { it.first.id to it.second }
+
+        assertEquals(Heard.RECHECK, e.answer(q, Answer.NO, reliability = 0.2))
+
+        assertEquals("太不确定是他答的，不能动信念", before, e.ranking().map { it.first.id to it.second })
+        assertEquals("这题还没问成", 0, e.askedCount)
+    }
+
+    @Test
+    fun recheck_is_bounded() {
+        // 一直听到一个「不像他」的声音：最多重问 MAX_RECHECK 次，之后打折算进去 —— 不能变成追问
+        val e = ConvergenceEngine()
+        val q = (e.next() as Turn.Ask).question
+        repeat(ConvergenceEngine.MAX_RECHECK) {
+            assertEquals(Heard.RECHECK, e.answer(q, Answer.YES, reliability = 0.1))
+        }
+        assertEquals(Heard.WEIGHTED, e.answer(q, Answer.YES, reliability = 0.1))
+    }
+
+    @Test
+    fun trusted_voice_behaves_exactly_like_a_button() {
+        val a = ConvergenceEngine()
+        val b = ConvergenceEngine()
+        val q = (a.next() as Turn.Ask).question
+        a.answer(q, Answer.YES)
+        assertEquals(Heard.ACCEPTED, b.answer(q, Answer.YES, reliability = ConvergenceEngine.TRUSTED))
+        assertEquals(a.ranking().map { it.first.id to it.second }, b.ranking().map { it.first.id to it.second })
+        assertEquals(a.askedCount, b.askedCount)
+    }
+
+    @Test
+    fun weighted_answer_moves_belief_less_than_a_trusted_one() {
+        val prior = ConvergenceEngine()
+        val full = ConvergenceEngine()
+        val half = ConvergenceEngine()
+        val q = (full.next() as Turn.Ask).question
+        full.answer(q, Answer.NO)
+        assertEquals(Heard.WEIGHTED, half.answer(q, Answer.NO, reliability = 0.6))
+        // 打折的回答：每个候选都落在「没听到」与「全额算」之间
+        val p0 = prior.ranking().associate { it.first.id to it.second }
+        val pf = full.ranking().associate { it.first.id to it.second }
+        for ((id, ph) in half.ranking().map { it.first.id to it.second }) {
+            val lo = minOf(p0.getValue(id), pf.getValue(id)) - 1e-12
+            val hi = maxOf(p0.getValue(id), pf.getValue(id)) + 1e-12
+            assertTrue("$id：打折后 $ph 不在 [$lo, $hi] 之间", ph in lo..hi)
+        }
+    }
+
+    @Test
+    fun any_weighted_answer_means_confirm_before_done() {
+        // 他本人的回答都只有六成把握（声音通道）：每个结论端出来之前，都得先问过他「您是想 X 吗」
+        for (n in QuestionBank.needs) {
+            if (n.id == QuestionBank.UNKNOWN_ID) continue
+            val e = ConvergenceEngine()
+            val asked = ArrayList<String>()
+            var t = e.next()
+            var guard = 0
+            while (t is Turn.Ask && guard++ < 40) {
+                asked.add(t.question.id)
+                e.answer(t.question, truth(t.question, n.id), reliability = 0.6)
+                t = e.next()
+            }
+            if (t is Turn.Done) {
+                assertTrue("${n.id}：没向他确认就给了结论 ${t.need.id}", "Q_" + t.need.id in asked)
+            }
+        }
+    }
+
+    /**
+     * ★ 这一条是加把握度的理由本身。
+     *   旁人在第一问插了一句反话：当成他说的（把握度 1）会有需求被带偏成别的事；
+     *   同一句话带着「不像他」的把握度进来，一个都不能错。
+     */
+    @Test
+    fun a_bystanders_word_no_longer_decides_the_outcome() {
+        val targets = QuestionBank.needs.filter { it.id != QuestionBank.UNKNOWN_ID }
+        var misledBefore = 0
+        val misledAfter = ArrayList<String>()
+        for (n in targets) {
+            for (at in 0..2) {
+                val blind = runWithFake(n.id, at, fakeR = 1.0)
+                if (blind is Turn.Done && blind.need.id != n.id) misledBefore++
+                val aware = runWithFake(n.id, at, fakeR = 0.2)
+                if (aware is Turn.Done && aware.need.id != n.id) misledAfter.add("${n.id}@$at→${aware.need.id}")
+            }
+        }
+        println("旁人一句反话：不看把握度时带偏 $misledBefore 次，看把握度时 ${misledAfter.size} 次")
+        assertTrue("测试没起作用：不看把握度时也一次都没被带偏", misledBefore > 0)
+        assertTrue("看了把握度还是被带偏：$misledAfter", misledAfter.isEmpty())
+    }
+
+    @Test
+    fun rechecks_cannot_run_past_the_hard_limit() {
+        // 每一句都「不像他」：重问要有尽头，最终转人工或收口，而不是一直问下去
+        val e = ConvergenceEngine()
+        var total = 0
+        var t = e.next()
+        while (t is Turn.Ask && total < 200) {
+            e.answer(t.question, Answer.NO, reliability = 0.1)
+            total++
+            t = e.next()
+        }
+        assertTrue("问了 $total 句还没停", t !is Turn.Ask)
+        assertTrue("总句数失控：$total", total <= 20 * (ConvergenceEngine.MAX_RECHECK + 1))
+    }
 }

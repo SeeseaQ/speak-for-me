@@ -2,6 +2,21 @@ package com.speakforme.app.core
 
 import kotlin.math.ln
 
+/** 一次回答被引擎怎么用了（见 [ConvergenceEngine.answer]）。 */
+enum class Heard {
+    /** 当成他本人的回答，照常算进信念。 */
+    ACCEPTED,
+
+    /** 不太确定是他答的：按把握度打了折算进去，结论前会向他确认。 */
+    WEIGHTED,
+
+    /** 太不确定是他答的：这次不算。界面应当把这一题再问一遍。 */
+    RECHECK,
+
+    /** 再说一遍 / 没反应 —— 本来就不更新信念。 */
+    IGNORED,
+}
+
 /** 一轮决策的结果。 */
 sealed class Turn {
     /** 继续问下一个问题。 */
@@ -106,8 +121,18 @@ class ConvergenceEngine(
      * 刚被否定过一次 ⇒ 下一个结论**先问出来确认**，不直接端上去。
      * 理由：清掉第一名之后，第二名的把握度会被归一化「抬」上去，但它其实没被任何回答支持过 ——
      * 直接当结论给出，等于连着猜两次。
+     *
+     * ★ 第二种情况：有回答是**打了折**算进去的（不确定是不是他本人答的，见 [answer]）。
+     *   这时结论可能是被旁人的一句话带过去的 ⇒ 同样先向他本人问一句再端出来。
+     *   `--noise` 实测：混进 1/10 旁人回答时，光这一句确认就把「收敛成别的事」从 4.14 压到 0.25 个。
      */
     private var confirmBeforeDone = false
+
+    /** 每道题被「把握不够、再问一次」过几次（见 [answer] 的 reliability）。 */
+    private val rechecks = HashMap<String, Int>()
+
+    /** 算进信念的「是 / 不是」一共几次 —— 含同一题重问。硬上限按它数，重问不能变成无限追问。 */
+    private var answered = 0
 
     init {
         bank.needs.forEach { belief[it.id] = it.prior }
@@ -181,7 +206,7 @@ class ConvergenceEngine(
             }
             return Turn.Fallback(conf, askedCount, "问了几轮还是散着")
         }
-        if (askedCount >= hardMaxQuestions) {
+        if (askedCount >= hardMaxQuestions || answered >= hardMaxQuestions) {
             return Turn.Fallback(conf, askedCount, "问到上限还没收敛")
         }
 
@@ -194,26 +219,56 @@ class ConvergenceEngine(
      * 记录一次回答并更新信念。
      * 注意 REPEAT 和 UNKNOWN **不更新信念** ——
      * 「没听清」和「沉默」都不能当成「不是」，把它们当否认会把答案带偏。
+     *
+     * @param reliability 「这个回答真是他给的」的把握度（0~1，见 [VoiceOwner]）。
+     *   **按键永远是 1.0**（红线 1：按键是最权威的那条路），默认值也是 1.0 ——
+     *   所以全程按键时，下面三档只走第一档，行为和加这个参数之前一个字不差。
+     *
+     *   ★ 为什么必须有它：床边不止他一个人出声。旁人一句「不是」被当成他的回答，
+     *     真正的那件事信念会被乘上 (1 − 0.9)，一下打掉九成 —— 而且这题不会再问，
+     *     没有机会改回来。`tools/validate_engine.py --noise` 实测：
+     *     每 10 个回答混进 1 个旁人的，20 个需求里有 4 个会**收敛成别的事**；
+     *     混进 2 个是 7.8 个。错的结论会被发给子女 —— 这是本产品最严重的事故（红线 13）。
+     *
+     *   三档（阈值是起点，真机按 VoiceOwner 的实际分数标定）：
+     *     · ≥ [TRUSTED]   照常算。
+     *     · 中间           按噪声信道算：L' = r·L + (1−r)·½ —— 有一半是「这句不是他说的，
+     *                      跟他要什么无关」。这题留着可以再问一次；结论前必须向他确认。
+     *     · < [DOUBTFUL]  这次不算，返回 [Heard.RECHECK] 让界面换个说法再问一遍
+     *                      （同一题最多 [MAX_RECHECK] 次，再不够就退回中间档）。
+     *
+     * @return 这个回答被怎么用了 —— 界面据此决定是往下走，还是把这题再问一遍。
      */
-    fun answer(q: Question, a: Answer) {
+    fun answer(q: Question, a: Answer, reliability: Double = 1.0): Heard {
         lastQuestion = q
         trace.add(q to a)
         when (a) {
-            Answer.REPEAT -> return
+            Answer.REPEAT -> return Heard.IGNORED
             Answer.UNKNOWN -> {
                 consecutiveUnknown++
-                return
+                return Heard.IGNORED
             }
             Answer.YES, Answer.NO -> {
                 consecutiveUnknown = 0
-                askedIds.add(q.id)
+                val r = reliability.coerceIn(0.0, 1.0)
+                val seen = rechecks[q.id] ?: 0
+                if (r < DOUBTFUL && seen < MAX_RECHECK) {
+                    rechecks[q.id] = seen + 1
+                    return Heard.RECHECK
+                }
+                val w = if (r >= TRUSTED) 1.0 else r
+                // 把握够了才算「问过」；不够的留着，信息增益觉得值得还会再问到它 —— 但只给一次机会
+                if (w >= 1.0 || seen >= 1) askedIds.add(q.id) else rechecks[q.id] = seen + 1
+                if (w < 1.0) confirmBeforeDone = true
+                answered++
                 val yes = a == Answer.YES
                 for (n in bank.needs) {
                     val p = bank.pYes(q, n.id)
                     val likelihood = if (yes) p else (1.0 - p)
-                    belief[n.id] = (belief[n.id] ?: n.prior) * likelihood
+                    belief[n.id] = (belief[n.id] ?: n.prior) * (w * likelihood + (1.0 - w) * 0.5)
                 }
                 normalize()
+                return if (w >= 1.0) Heard.ACCEPTED else Heard.WEIGHTED
             }
         }
     }
@@ -248,7 +303,7 @@ class ConvergenceEngine(
 
     // ---------------------------------------------------------------- 内部
 
-    /** 给出结论；刚被否定过一次时，先把这个候选问出来确认（见 [confirmBeforeDone]）。 */
+    /** 给出结论；刚被否定过 / 有打折的回答时，先把这个候选问出来确认（见 [confirmBeforeDone]）。 */
     private fun done(need: Need, conf: Double): Turn {
         if (confirmBeforeDone) {
             val confirm = bank.questions.firstOrNull {
@@ -324,7 +379,16 @@ class ConvergenceEngine(
         for (k in m.keys.toList()) m[k] = (m[k] ?: 0.0) / sum
     }
 
-    private companion object {
-        const val LN2 = 0.6931471805599453
+    companion object {
+        private const val LN2 = 0.6931471805599453
+
+        /** 到这个把握度就当是他本人答的，照常算（见 [answer]）。 */
+        const val TRUSTED = 0.8
+
+        /** 低于它这次不算，换个说法再问。 */
+        const val DOUBTFUL = 0.4
+
+        /** 同一题因为「把握不够」最多重问几次 —— 再多就成了追问（红线 3：不催）。 */
+        const val MAX_RECHECK = 2
     }
 }
