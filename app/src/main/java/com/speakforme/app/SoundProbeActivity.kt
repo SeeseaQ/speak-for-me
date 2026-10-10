@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -12,12 +13,15 @@ import androidx.core.content.ContextCompat
 import com.speakforme.app.audio.Speaker
 import com.speakforme.app.audio.VoiceAnswer
 import com.speakforme.app.core.Answer
+import com.speakforme.app.core.FaceExpression
+import com.speakforme.app.core.FaceGesture
 import com.speakforme.app.core.Question
 import com.speakforme.app.core.SoundMeaning
 import com.speakforme.app.core.SoundProbe
 import com.speakforme.app.core.SoundProbe.Step
 import com.speakforme.app.core.SoundWord
 import com.speakforme.app.databinding.ActivitySoundProbeBinding
+import com.speakforme.app.face.FaceChannel
 import com.speakforme.app.sound.SoundDialogStore
 import com.speakforme.app.sound.SoundStore
 import java.io.File
@@ -54,6 +58,30 @@ import java.io.File
  *
  * ③ **按键永远可用**。语音只是多开一条路，不是换一条路 ——
  *    手不能动、或者屋里太吵的时候，三个大键还得在，而且随时能按。
+ *
+ * ④ **他答的时候，脸要一起记下来**（见 [onFaceFrame] / [submit]）。
+ *
+ * ══════════════════════════════════════════════════════════════════
+ * 为什么这一页要同时看着他的脸（2026-10-10）
+ * ══════════════════════════════════════════════════════════════════
+ *
+ * ★ 目标变了：不是「让他回答」，是**摸清他到底怎么表示是 / 表示不是**。
+ *   现在的「是 / 不是」有四套映射，**四套全是我们替他规定的**：
+ *     三个大键（左绿右红）、`AnswerJudge` 的词表、四种面部动作、数声数。
+ *   而他可能一样都不用 —— 也许他一疼就皱鼻子，也许他答"是"只是抬一下左眉。
+ *   这些**我们预设不到**。
+ *
+ * ⚠️ 所以这一页不只收答案，还收**答案旁边的证据**：
+ *   他答的时候，脸上哪块肌肉在动、头是什么角度 —— 和"是/不是"配对存下来。
+ *   这是**唯一**能认出「他是怎么表示是/否」的办法：
+ *     单个"皱眉"说明不了什么，而「他**每次**答是都皱眉、答不是从不皱眉」
+ *     才能推出"皱眉 = 是"。这个统计只能从配对记录里做，别无他法。
+ *   ⇒ 落盘见 [SoundDialogStore.ask] 的 `face` 与 `src` 两个参数。
+ *
+ * 🔴 但**不许从脸上下结论**：这一页只记录「哪块肌肉动了多少」，
+ *    绝不说「他疼」「他难受」。四条红线之一是**绝不自动判定**。
+ *    （技术理由同样硬：中枢性面瘫让一侧脸动不了，任何"看脸判情绪"的模型
+ *      都会把面瘫脸判成悲伤 —— 错的，而且有伤害。见 FaceExpression 的类注释。）
  */
 class SoundProbeActivity : AppCompatActivity() {
 
@@ -77,11 +105,27 @@ class SoundProbeActivity : AppCompatActivity() {
          *    否则家属正等着病人按键，界面先自己跳到下一问，那就荒唐了。
          */
         private const val LISTEN_TIMEOUT_MS = 14_000L
+
+        /**
+         * 脸部读数多久刷一次界面。
+         *
+         * ★ 相机是 10fps（见 [FaceChannel] 的限流），照原样刷会让那行字一直跳 ——
+         *   快得人根本看不清，看着像是坏了。按住它，让它只报"稳住了的样子"。
+         */
+        private const val FACE_PAINT_MS = 330L
     }
 
     private lateinit var b: ActivitySoundProbeBinding
     private lateinit var speaker: Speaker
     private lateinit var voice: VoiceAnswer
+
+    /**
+     * 面部通道。**只在配置允许 + 有摄像头权限时才建**。
+     *
+     * ⚠️ 它起不来（没权限 / 相机被占 / 模型加载失败）不影响另外两条路 ——
+     *    这一页从设计上就不许因为某一条通道哑了而停住。
+     */
+    private var faceChannel: FaceChannel? = null
 
     private val main = Handler(Looper.getMainLooper())
     private val probe = SoundProbe()
@@ -96,6 +140,28 @@ class SoundProbeActivity : AppCompatActivity() {
     /** 这一问实际念出来的原话。落盘记的是它，不是题面 —— 见 [SoundDialogStore.ask]。 */
     private var lastSpoken: String = ""
 
+    /**
+     * **最近一帧**看见的脸（哪块肌肉在动、头是什么角度）。
+     *
+     * ★ 为什么不存全部帧、只留最近一帧：
+     *   记忆文件要的是「他作答的**那一刻**」的脸，不是整个过程。
+     *   相机每 100ms 一帧，全存会把文件撑到没法读
+     *   （只看体积就见 [FaceExpression.encode] 的说明）。
+     *
+     * 🔴 **必须 @Volatile**：这一条由**相机线程**写（[onFaceFrame]）、
+     *    主线程读（[submit]）。不加的话主线程可能一直读到旧引用 ——
+     *    症状是记忆文件里**配错脸**，而且看不出错
+     *    （又一个「不报错、但结果是错的」）。
+     *
+     * ⚠️ 它是**观察**，不是结论：只可能是"哪块肌肉动了多少"，
+     *    绝不出现"他疼 / 他难受"。见类注释最后一节。
+     */
+    @Volatile
+    private var latestFace: FaceExpression? = null
+
+    /** 上一次把脸部读数刷到界面上的时间 —— 限流用，见 [FACE_PAINT_MS]。 */
+    private var lastFacePaintAt = 0L
+
     /** 是不是第一问 —— 第一问之前要先把他刚发的那一声放回去。 */
     private var firstRound = true
 
@@ -108,7 +174,9 @@ class SoundProbeActivity : AppCompatActivity() {
     /** 超时没听到应答。**算「没反应」，不算「不是」** —— 沉默不等于否认。 */
     private val timeout = Runnable {
         voice.cancel()
-        submit(Answer.UNKNOWN)
+        // ★ 超时也要标清来源：它和"他答了但我们没懂"（UNKNOWN 无来源）
+        //   在统计上完全不同 —— 一个是没反应，一个是反应了没听懂。
+        submit(Answer.UNKNOWN, SoundDialogStore.Source.TIMEOUT)
     }
 
     private val askMic = registerForActivityResult(
@@ -119,6 +187,24 @@ class SoundProbeActivity : AppCompatActivity() {
         }
         // 无论给不给，问题都要问出来 —— 不给的话只是少一条通道
         nextRound()
+    }
+
+    /**
+     * 摄像头权限。
+     *
+     * ⚠️ 只有家属在首启时勾过「头能动 / 能眨眼」（[Config.faceUsable]）才会走到这里 ——
+     *    默认是关的，所以**多数设备根本不会被问这个**。
+     *    摄像头是隐私敏感项，「技术上能做」不等于「可以默认替他打开」。
+     */
+    private val askCam = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            beginFace()
+        } else {
+            // 不说道歉、不说失败 —— 少一条通道而已，另外两条还在
+            b.tvFace.text = "没用摄像头 —— 声音和按键一直都在。"
+        }
     }
 
     // ============================================================ 生命周期
@@ -138,11 +224,20 @@ class SoundProbeActivity : AppCompatActivity() {
         wordId = if (wordIndex >= 0) words[wordIndex].id else null
 
         b.tvWho.text = "正在听懂${Config.elderName}的这一声"
-        b.btnYes.setOnClickListener { submit(Answer.YES) }
-        b.btnNo.setOnClickListener { submit(Answer.NO) }
-        b.btnRepeat.setOnClickListener { submit(Answer.REPEAT) }
+        // ★ 按键也要标上「来源」：记忆文件要能看出他这次是**靠哪条通道**答的。
+        //   不标的话，以后翻记录只知道"他答了是"，不知道"他是按键答的还是应声答的"——
+        //   而"他到底用不用手"正是要摸清的事之一（手不能动的病人占相当一部分）。
+        b.btnYes.setOnClickListener { submit(Answer.YES, SoundDialogStore.Source.KEY_YES) }
+        b.btnNo.setOnClickListener { submit(Answer.NO, SoundDialogStore.Source.KEY_NO) }
+        b.btnRepeat.setOnClickListener { submit(Answer.REPEAT, SoundDialogStore.Source.KEY_REPEAT) }
         b.btnStop.setOnClickListener { onStopTapped() }
         b.tvQuestion.text = "等一下下…"
+
+        // 面部（能动头 / 能眨眼）—— 家属勾过才申请。
+        // ⚠️ 它和问答**并行**、不阻塞：权限给不给都接着问，少一条通道而已。
+        if (Config.faceUsable) {
+            if (hasCam()) beginFace() else askCam.launch(Manifest.permission.CAMERA)
+        }
 
         if (hasMic()) {
             nextRound()
@@ -157,6 +252,11 @@ class SoundProbeActivity : AppCompatActivity() {
         main.removeCallbacks(timeout)
         voice.cancel()
         speaker.shutdown()
+        // ⚠️ 面部通道持有 MediaPipe 的原生资源，**必须**释放 ——
+        //    不释放的话这台设备上再次打开摄像头会报 "already initialized"，
+        //    而且症状出现在**下一次**运行，跟这次看不出关系。
+        faceChannel?.release()
+        faceChannel = null
         super.onDestroy()
     }
 
@@ -230,7 +330,7 @@ class SoundProbeActivity : AppCompatActivity() {
 
         voice.listen { judged ->
             main.removeCallbacks(timeout)
-            submit(judged.answer)
+            submit(judged.answer, SoundDialogStore.Source.VOICE)
         }
         // ★ 超时（没等来任何应答）也走同一条路 —— 它是一条正常路径，不是异常。
         main.postDelayed(timeout, LISTEN_TIMEOUT_MS)
@@ -239,12 +339,17 @@ class SoundProbeActivity : AppCompatActivity() {
     // ============================================================ 作答
 
     /**
-     * 记一次回答（语音判出来的、按键按的、超时算的，都走这里）。
+     * 记一次回答（语音判出来的、按键按的、脸上做出来的、超时算的，都走这里）。
      *
-     * 三条路汇成一条是有意的：**判定规则只该有一套**。
+     * 四条路汇成一条是有意的：**判定规则只该有一套**。
      * 分开写迟早会分叉 —— 按键那支更新信念、语音那支忘了更新，这类 bug 不看代码根本发现不了。
+     *
+     * @param src 这一答是**从哪条通道**来的（[SoundDialogStore.Source]）。
+     *            ★ 它和 [latestFace] 一起存进记忆文件，构成**唯一一条**
+     *            「他做了什么」↔「他怎么答的」配对记录 ——
+     *            要认出"他是怎么表示是 / 不是的"，只能从这种配对里统计，别无他法。
      */
-    private fun submit(a: Answer) {
+    private fun submit(a: Answer, src: String? = null) {
         if (settled || answering) return
         val q = pending ?: return
 
@@ -255,7 +360,15 @@ class SoundProbeActivity : AppCompatActivity() {
 
         // ★ 记的是**答之前**的信念排名 —— 它才是「当时它是怎么想的」。
         //   答完再取，记录的就成了"被这次回答修正之后"的分布，回看时分不清因果。
-        SoundDialogStore.ask(this, wordId, q.id, lastSpoken, a, probe.ranking().take(3))
+        //
+        // ⚠️ face 取的是**最近一帧**，可能比他的动作晚 100ms 左右（相机是 10fps）。
+        //    这个误差可以接受：我们要的是"作答前后那一眼"，不是逐帧对齐。
+        //    真要对齐得让每帧回调都带上时间戳 —— 那是后话。
+        SoundDialogStore.ask(
+            this, wordId, q.id, lastSpoken, a, probe.ranking().take(3),
+            src = src,
+            face = latestFace?.encode(),
+        )
 
         probe.answer(q, a)
         nextRound()
@@ -308,9 +421,91 @@ class SoundProbeActivity : AppCompatActivity() {
         finish()
     }
 
+    // ============================================================ 面部
+
+    /**
+     * 开面部通道。
+     *
+     * ★ **整页开一次**，不每问开关：
+     *   这一页整页就是「等他应答的窗口」（[FaceChannel] 的约定是只在等待窗口里开、
+     *   不全天候开）。而相机的绑定是**异步**的、要几百毫秒 ——
+     *   每问重新绑一次，只会在一句几秒的问句上多出一堆来不及的失败点。
+     */
+    private fun beginFace() {
+        val ch = ensureFaceChannel() ?: return
+        // ⚠️ 起不来不用在这儿写提示 —— FaceChannel 会走 onAvailabilityChanged
+        //    （见 [onFaceAvailability]）。两处都写迟早会打架。
+        ch.startListening()
+    }
+
+    private fun ensureFaceChannel(): FaceChannel? {
+        if (!Config.faceUsable) return null
+        faceChannel?.let { return it }
+        if (!hasCam()) return null
+
+        return FaceChannel(
+            context = this,
+            lifecycleOwner = this,
+            // ⚠️ onGesture 与 onExpression 都在**相机线程**回调 ——
+            //    碰界面一律先 post 回主线程（FaceChannel 的注释里写明了这一点）。
+            onGesture = { g -> main.post { onFaceGesture(g) } },
+            onAvailabilityChanged = { ok, why -> main.post { onFaceAvailability(ok, why) } },
+            onExpression = ::onFaceFrame,
+        ).also { faceChannel = it }
+    }
+
+    /**
+     * 相机线程：又看见一帧脸。
+     *
+     * ★ 两件事，分得很清：
+     *   ① 把「最近一帧」更新掉（[latestFace]，作答时要用）—— 这一件**不许限流**，
+     *      一漏就可能把最关键的那一下（他答"是"时的表情）丢掉；
+     *   ② 把它刷到界面上 —— 这一件**必须限流**，
+     *      10fps 原样刷会让那行字一直在跳，看着像是坏了。
+     */
+    private fun onFaceFrame(e: FaceExpression) {
+        latestFace = e
+
+        val now = SystemClock.uptimeMillis()
+        if (now - lastFacePaintAt < FACE_PAINT_MS) return
+        lastFacePaintAt = now
+
+        main.post {
+            if (!isFinishing && !isDestroyed) b.tvFace.text = "我看见：${e.describe()}"
+        }
+    }
+
+    /**
+     * 他做了一个**我们预设的**面部动作（点头 / 摇头 / 长闭眼 / 连眨两下）。
+     *
+     * 🔴 这四种动作是**我们替他规定的**，不是他自己的。所以：
+     *    · 答案照收 —— 它们是已经接进主流程的通道，不在这儿重造一遍；
+     *    · 但 [SoundDialogStore.Source] 里**记清是哪一种**，
+     *      这样以后翻记忆文件才能看出「他到底用没用这四个动作」。
+     *      真机数据若显示他从不用，那就是这四个动作选错了 ——
+     *      而这件事只能靠记录发现，坐在这儿想是想不出来的。
+     */
+    private fun onFaceGesture(g: FaceGesture) {
+        val a = when (g) {
+            FaceGesture.NOD, FaceGesture.BLINK -> Answer.YES
+            FaceGesture.SHAKE, FaceGesture.DOUBLE_BLINK -> Answer.NO
+        }
+        submit(a, SoundDialogStore.Source.FACE_PREFIX + g.name.lowercase())
+    }
+
+    /** 通道可用性变了（相机被别的应用抢走、模型加载失败……）。 */
+    private fun onFaceAvailability(available: Boolean, reason: String?) {
+        if (available) return
+        b.tvFace.text = reason ?: "摄像头没能用上"
+    }
+
     // ============================================================ 小工具
 
     private fun hasMic(): Boolean = ContextCompat.checkSelfPermission(
         this, Manifest.permission.RECORD_AUDIO
+    ) == PackageManager.PERMISSION_GRANTED
+
+    private fun hasCam(): Boolean = ContextCompat.checkSelfPermission(
+        this, Manifest.permission.CAMERA
     ) == PackageManager.PERMISSION_GRANTED
 }

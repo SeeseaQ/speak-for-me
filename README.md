@@ -154,6 +154,12 @@ speak-for-me/
 │   │   ├── SoundCodec.kt         ★ 嵌入的存盘编码（定长小端 + Base64，往返**逐位相等**）
 │   │   ├── GestureAnswer.kt      ★ **动作 → 答案**：面部四种动作映射成 是/不是（纯 Kotlin）
 │   │   ├── FaceGestureDetector.kt ★ **面部动作判定层**：状态→事件（纯 Kotlin，可单测）
+│   │   ├── FaceExpression.kt     ★★ **「他的脸此刻是什么样」（2026-10-10 新增）**：
+│   │   │                           MediaPipe 那 52 项 blendshape 逐肌肉系数 + 当时的头姿。
+│   │   │                           与上面那个的分工 —— 上面回答「他有没有照我们说的做出那四个动作」，
+│   │   │                           这里回答「我们到底看见了什么」。做不出那四个动作的人只有它能用。
+│   │   │                           🔴 只输出**几何量**，一个「意思」都不下：
+│   │   │                           中枢性面瘫会让「看脸判情绪」的模型把面瘫判成悲伤
 │   │   ├── CarePlan.kt           ★ 护理任务表 + **「他说什么 ⇒ 该做什么」联动表**（护城河）
 │   │   ├── CareLog.kt            ★ 一条记录 + 读取汇总（`need`/`done`/`alert`/`med`/`mood` 五种）
 │   │   ├── MedPlan.kt            ★ 药单 + 依从率下界（纯 Kotlin，可单测）
@@ -163,7 +169,12 @@ speak-for-me/
 │   │   └── Report.kt             把收敛过程写成给照护者看的一段话
 │   ├── face/                     ★ **面部通道（2026-10-09 新增）**
 │   │   ├── FacePoseMath.kt       4×4 矩阵 → 头部姿态角 + blendshape → 眼闭分（纯函数，可单测）
-│   │   ├── FaceLandmarkerHelper.kt  MediaPipe 封装（薄，只有真机能验）
+│   │   ├── FaceLandmarkerHelper.kt  MediaPipe 封装（薄，只有真机能验）。
+│   │   │                           两条出口：① 姿态 + 眼闭分（判四种约定动作用）
+│   │   │                                     ② 整张脸 52 项系数（见 core/FaceExpression）
+│   │   │                           ⚠️ ②那一路**不增加任何推理开销** —— 系数本来就算出来了
+│   │   │                              （`setOutputFaceBlendshapes(true)` 一直开着），
+│   │   │                              在此之前它算完就被丢掉
 │   │   └── FaceChannel.kt        CameraX 接线 + 生命周期（只在「等待应答」窗口开）
 │   ├── audio/
 │   │   ├── WavRecorder.kt        录音（静音自动停 / 无人声超时）
@@ -186,6 +197,12 @@ speak-for-me/
 ├── app/src/test/…/core/ConvergenceEngineTest.kt   8 个纯 JVM 单元测试（收敛引擎）
 ├── app/src/test/…/core/AnswerJudgeTest.kt        10 个纯 JVM 单元测试（应答判定）
 ├── app/src/test/…/core/FaceGestureDetectorTest.kt 19 个纯 JVM 单元测试（面部动作判定）
+├── app/src/test/…/core/FaceExpressionTest.kt     ★ **16 个纯 JVM 单元测试（「他的脸此刻什么样」）** ——
+│                                                 一半在测「**不动的脸不许被说出表情**」：
+│                                                 静止的脸上本来就总能挑出"分数最高的三项"，
+│                                                 把它们显示出来等于凭空指出一些并不存在的表情；
+│                                                 另有一条钉住「**系数全灭时也必须保住姿态**」——
+│                                                 点头/摇头的信息在姿态里，不在系数里
 ├── app/src/test/…/face/FacePoseMathTest.kt       15 个纯 JVM 单元测试（矩阵→姿态角，钉住符号约定）
 ├── app/src/test/…/core/CarePlanTest.kt           26 个纯 JVM 单元测试（护理任务与联动）
 ├── app/src/test/…/core/MedPlanTest.kt            35 个纯 JVM 单元测试（药单与排程）
@@ -214,7 +231,7 @@ speak-for-me/
 ├── app/src/test/…/sound/SoundDialogStoreTest.kt  ★ 6 个纯 JVM 单元测试（记忆文件的格式）——
 │                                                 一条事件必须压在一行里（破了是**静默**丢记录）、
 │                                                 断电留下的半截行读成 null 而不是抛异常
-│                                                 ── 合计 **252 条**，`./gradlew testDebugUnitTest`
+│                                                 ── 合计 **268 条**，`./gradlew testDebugUnitTest`
 └── tools/
     ├── validate_engine.py        ★ 不装 Android 也能验算法（直接解析题库文件）
     ├── lint_kotlin.py            ★ 无编译器的静态自检
@@ -580,10 +597,15 @@ Android Studio → **Settings → Tools → Device Mirroring**：手机屏幕投
 | 56 | 再点「听一声试试」，让他发一个**没教过**的声音（说句话 / 咳一声） | 「这一声还不像教过的任何一个。没关系 —— 那说明它是个新声音」<br>🔴 **绝不许出现「失败 / 错误 / 没听懂 / 不确定」这类字眼**（单测里逐条钉死了） |
 | 57 | **只教了一个意思**，反复试 10 次 | 认得出就说、认不出就**什么都不说** —— 不许出现"什么都认成那一个"（只有一个词条时用更严的门槛，见 `SoundVocabulary.Params.singleWordMinScore`） |
 | 58 | 已经教了 4 个意思，再点「+ 教它一个新声音」 | 提示「最多教 4 个」 |
+| 59 | 破译页里，让他对着镜头**皱一下眉 / 张一下嘴**，再答一声 | 问句下面出现「**我看见：皱眉心**」这样的字 —— 照实说哪块肌肉在动。<br>🔴 绝不许出现「他疼 / 他难受」这类话：那一行是**观察**，不是判断（红线：绝不自动判定）。<br>⚠️ 只有家属在首启勾过「点头 / 眨眼」才会有这一行；没勾就一直是空的 |
+| 60 | 破译几轮后 `adb shell run-as com.speakforme.app cat files/sound_dialog.jsonl` | 每行是一条 `ask`，其中 `src` 写着他这次是靠**按键 / 应声 / 点头 / 眨眼 / 超时**哪一种答的，`face` 写着**那一刻他脸上在动什么**（形如 `jawOpen:0.750\|p3.500,y-12.250,r0.000`）。<br>★ 这两样配在一起，才是「认出他怎么表示是 / 不是」的**唯一依据** —— 单个"皱眉"说明不了什么，「他每次答是都皱眉、答不是从不皱眉」才推得出答案 |
 
 ⚠️ **破译的收敛行为只跑过模拟数据**（单测里那个"病人"是按题库概率表自答的），
 **真人一次都没跑过** —— 而且破译只用第二层的具体问题，
 "要问几句才收敛"这件事得在真机上量。
+⚠️ **第 59 / 60 关同样一次都没跑过**：面部的 52 项系数**在真机上到底读数如何、
+静止时噪声底有多高**，全都未知 —— `FaceExpression.MOVING = 0.3` 这条线
+是照经验取的，很可能要在真机上调。**它错了不会有异常，只会让床边的人看到一个不存在的表情。**
 
 **0a–0d 是新增的一关，也是这一版的重点**：它证明「一个不识字的老人，第一次拿到这台手机就能把方言定下来」。
 **第 0b / 4 关**证明「装完就有方言、断网也有」；**第 6 关**证明方言真的能随时换、换了立刻生效。
@@ -806,11 +828,11 @@ adb logcat -d -b crash | tail -40        # ← 崩了先看这里
 ① validate_engine.py : 正确收敛 20/20 · 平均 6.65 问 · 最多 14 问
    --ablation        : 信息增益 20/20 / 6.65 问　vs　固定顺序(先验降序) 11/20　vs　随机 14.07/20
    --sweep           : 21 个格子 × 40 次模拟，softMax=11 最优；stopConf 0.6~0.9 结果一致（阈值不敏感）
-② lint_kotlin.py     : 通过（60 个源文件 · 49 处 R.* · 28 处 style 引用 · 通道写入路径 0 违规）
+② lint_kotlin.py     : 通过（62 个源文件 · 49 处 R.* · 28 处 style 引用 · 通道写入路径 0 违规）
                        负向验证两条：① 删掉 layout_width，精确报出 activity_main.xml:102
                                      ② 造一个 `Config.inputMode = …`，精确报出 Bad.kt:7，
                                         而注释 / 块注释里出现同名字样**不误报**
-③ gradlew            : BUILD SUCCESSFUL · 单测 252/252 · APK 54 MB
+③ gradlew            : BUILD SUCCESSFUL · 单测 268/268 · APK 54 MB
                        （= 423 个内置方言 mp3 + 3.6 MB 面部模型 + 12.9 MB 声音模型
                          + 7.1 MB 音频原生库 + 12.7 MB 视觉原生库）
 ④ 真机（荣耀 BVL-AN16 · Android 16 · arm64）

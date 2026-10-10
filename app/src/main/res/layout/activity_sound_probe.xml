@@ -65,6 +65,26 @@
             android:gravity="center"
             android:textColor="@color/text_faint"
             android:textSize="15sp" />
+
+        <!--
+          设备**此刻看见的那张脸**（哪块肌肉在动），照实说，不翻译成情绪。
+
+          ★ 为什么必须在界面上露出来：
+            家属就坐在床边，一眼能看出「他是真皱眉了，还是设备看错了」。
+            写一句「已识别到表情」等于把唯一的复核线索藏起来。
+            （和 `AnswerJudge.Judgement.heard` 同一个理由：听成了什么就得说出来。）
+
+          ⚠️ 只在真开了面部通道时才会有字。没开就一直是空的 —— 不占位置、不提示。
+        -->
+        <TextView
+            android:id="@+id/tvFace"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:textColor="@color/text_faint"
+            android:textSize="14sp"
+            tools:text="我看见：张嘴 · 皱眉心" />
     </LinearLayout>
 
     <!-- 三个大键：和主界面同一套版式与配色，不在这里另立一套语言 -->

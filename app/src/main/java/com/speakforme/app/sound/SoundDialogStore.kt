@@ -61,6 +61,10 @@ object SoundDialogStore {
         val confidence: Double?,
         val top: String?,
         val why: String?,
+        /** 他答这一声时**哪条通道给的答案**（见 [Source]）。 */
+        val src: String?,
+        /** 他答这一声时**我们看见的脸**（[com.speakforme.app.core.FaceExpression.encode]）。 */
+        val face: String?,
     )
 
     /**
@@ -84,6 +88,33 @@ object SoundDialogStore {
         const val ABORTED = "aborted"
     }
 
+    /**
+     * 答案是**从哪条通道**来的。
+     *
+     * ★ 为什么要记这个（这一层迟早要用）：
+     *   「他怎么表示是 / 怎么表示不是」这件事，现在还是我们替他规定的
+     *   （三个大键 + `AnswerJudge` 的词表 + 四种面部动作）。
+     *   要把它变成**病人自己的**，第一步就是留下证据：
+     *   他每次到底是按的键、发的声、还是做的动作。
+     *   攒够了才能看出「他一直只用其中一条」或者「他有一条从没用过」。
+     *
+     * ⚠️ 这些字符串**就是文件里的内容**，改名等于换格式 —— 和 [Kind] 同一条纪律。
+     */
+    object Source {
+        const val KEY_YES = "key:yes"
+        const val KEY_NO = "key:no"
+        const val KEY_REPEAT = "key:repeat"
+
+        /** 语音识别判出来的（`AnswerJudge` 的词表）。 */
+        const val VOICE = "voice"
+
+        /** 四种面部动作之一 —— 后面接的是动作名。 */
+        const val FACE_PREFIX = "face:"
+
+        /** 等到超时都没人应 —— 不是"不是"，是"没反应"。 */
+        const val TIMEOUT = "timeout"
+    }
+
     /** 追加写在单线程上排队，保证先后顺序（这比"写得多快"重要）。 */
     private val io = Executors.newSingleThreadExecutor { r ->
         Thread(r, "sound-dialog").apply { isDaemon = true }
@@ -101,6 +132,13 @@ object SoundDialogStore {
      * @param top  当时的信念前三名，形如 `"N02:0.412,N03:0.220"`。
      *             有它才能事后看出「它当时是在哪两个之间犹豫」——
      *             比只记一句「问过」有用得多，也是调先验表的唯一依据。
+     * @param src  答案是**从哪条通道**来的（[Source]）。默认 null = 没记，
+     *             老版本写进来的行就是这个样子。
+     * @param face 他答这一声时我们看见的脸（[FaceExpression.encode]），
+     *             形如 `"jawOpen:0.750|p3.500,y-12.250,r0.000"`。
+     *             ★ 这是**唯一一条把"他的脸"和"他的答案"配在一起的记录** ——
+     *             要认「他是怎么表示是/否的」，只能从这种配对里统计，别无他法。
+     *             ⚠️ 它是**观察**，不是结论：这里不许出现任何"他觉得疼"之类的判断。
      */
     fun ask(
         ctx: Context,
@@ -109,6 +147,8 @@ object SoundDialogStore {
         said: String,
         answer: Answer,
         top: List<Pair<Need, Double>>,
+        src: String? = null,
+        face: String? = null,
     ) {
         enqueue(
             ctx,
@@ -118,6 +158,8 @@ object SoundDialogStore {
                 o.put("said", said)
                 o.put("a", answer.name)
                 o.put("top", top.joinToString(",") { (n, p) -> n.id + ":" + fmt(p) })
+                o.putOpt("src", src?.ifBlank { null })
+                o.putOpt("face", face?.ifBlank { null })
             },
         )
     }
@@ -241,6 +283,10 @@ object SoundDialogStore {
             confidence = if (o.has("conf")) o.optDouble("conf") else null,
             top = o.str("top"),
             why = o.str("why"),
+            // ⚠️ 老版本写进来的行没有这两个字段 —— str() 会给 null，
+            //    不是空串。这样「没记」和「记了一个空值」在读取端分得开。
+            src = o.str("src"),
+            face = o.str("face"),
         )
     }
 

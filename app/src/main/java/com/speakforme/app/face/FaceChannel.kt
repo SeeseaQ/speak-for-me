@@ -14,6 +14,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.speakforme.app.core.FaceChannelParams
+import com.speakforme.app.core.FaceExpression
 import com.speakforme.app.core.FaceGesture
 import com.speakforme.app.core.FaceGestureDetector
 import com.speakforme.app.core.HeadPose
@@ -45,6 +46,20 @@ class FaceChannel(
     private val onGesture: (FaceGesture) -> Unit,
     /** 通道可用性变化（比如中途相机被别的 App 抢走），给界面提示用。 */
     private val onAvailabilityChanged: (available: Boolean, reason: String?) -> Unit = { _, _ -> },
+    /**
+     * 每一帧看见的整张脸（52 项表情系数 + 姿态）。
+     *
+     * ★ 它和 [onGesture] 是**两种粒度**：
+     *   [onGesture] 报的是「他做出了四种约定动作里的哪一个」（离散、我们定的）；
+     *   这一条报的是「他的脸此刻是什么样」（连续、不预设任何意思）。
+     *   对做不出那四种动作的病人，只有后者能用。
+     *
+     * ⚠️ 回调在**相机线程**，不是主线程 —— 与 `VoiceAnswer.listen` 不同
+     *    （那边保证主线程）。调用方要碰界面必须自己 post。
+     *
+     * ⚠️ 带默认值 ⇒ 已有调用方一行都不用改。
+     */
+    private val onExpression: (FaceExpression) -> Unit = { _ -> },
 ) {
 
     companion object {
@@ -112,6 +127,7 @@ class FaceChannel(
         val helper = landmarker ?: FaceLandmarkerHelper(
             context = context,
             onResult = ::onFrameResult,
+            onExpression = ::forwardExpression,
         ).also { landmarker = it }
 
         if (!helper.init()) {
@@ -281,6 +297,19 @@ class FaceChannel(
             //    由主流程决定是结束还是继续。这里擅自停掉会让确认环节拿不到第二下。
             onGesture(gesture)
         }
+    }
+
+    /**
+     * 整张脸 → 上层。
+     *
+     * ⚠️ 这一路**不经过判定器**：`FaceGestureDetector` 要的是"四种动作里有没有做出来"，
+     *    而这里要的是"脸上现在是什么样"，两者互不干涉。
+     *    所以它既不调 `detector.onFrame`，也不受 `detector` 的冷却影响 ——
+     *    冷却期是给"一次动作不许被算两次"用的，不该顺手把观察也掐掉。
+     */
+    private fun forwardExpression(e: FaceExpression) {
+        if (!listening) return
+        onExpression(e)
     }
 
     /** 彻底释放。Activity/Service 销毁时调。 */

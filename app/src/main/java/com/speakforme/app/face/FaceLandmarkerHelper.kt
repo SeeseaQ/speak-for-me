@@ -10,6 +10,7 @@ import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarker
 import com.google.mediapipe.tasks.vision.facelandmarker.FaceLandmarkerResult
+import com.speakforme.app.core.FaceExpression
 
 /**
  * MediaPipe Face Landmarker 的薄封装。
@@ -33,6 +34,21 @@ class FaceLandmarkerHelper(
     private val context: Context,
     private val onResult: (pose: com.speakforme.app.core.HeadPose?, eyeClosure: Float) -> Unit,
     private val onError: (String) -> Unit = {},
+    /**
+     * 每一帧看见的**整张脸**（52 项表情系数 + 当时的姿态）。
+     *
+     * ★ 为什么要多这一条出口：[onResult] 只吐「姿态 + 眼睛闭合度」两个数 ——
+     *   那是为「判四种约定动作」准备的。而**按不了键、也做不出那四种动作**的病人
+     *   （这个群里占相当一部分），我们只有把脸上的**全部读数**留下来，
+     *   才谈得上去认「他是怎么表示是 / 不是的」。
+     *
+     * ⚠️ 这 52 项本来就已经算出来了（[FaceLandmarker.FaceLandmarkerOptions]
+     *    里 `setOutputFaceBlendshapes(true)`），在此之前它们算完就被丢掉。
+     *    所以这一路**不增加任何推理开销**，只是把已经在手里的东西送出去。
+     *
+     * ⚠️ 带默认值 ⇒ **已有调用方一行都不用改**。
+     */
+    private val onExpression: (FaceExpression) -> Unit = {},
 ) {
 
     companion object {
@@ -177,6 +193,14 @@ class FaceLandmarkerHelper(
         val usable = pose != null &&
             !FacePoseMath.isNearGimbalLock(pose) &&
             FacePoseMath.isRotationPlausible(pose)
+
+        // ★ 表情这一路**只要看到脸就报**，不受上面那个 usable 约束。
+        //   姿态和系数是两笔独立的读数：万向锁毁掉的是姿态，52 项系数照样有效。
+        //   因为姿态不可信就把整张脸一起丢掉，是白白丢信息。
+        //   （姿态本身不可信时传 null，让下游知道"这一帧的头角度不能用"。）
+        if (shapes != null) {
+            onExpression(FaceExpression.of(shapes, if (usable) pose else null))
+        }
 
         if (usable) {
             onResult(pose, eye)
