@@ -9,6 +9,7 @@ import kotlin.math.max
 
 /**
  * 只量「有多响」的麦克风 —— 每 100 毫秒报一个峰值，**不留任何音频**。
+ * （2026-10-11 起也把原始采样交给调用方算音高，见 [start] 的 onPcm。）
  *
  * ★ 为什么不用 [WavRecorder]：那个是为「录一段送识别」写的，会把整段 PCM 攒在内存里、
  *   听到静音就自己停。「认识您」页要的是**一直开着、只看电平**：一坐十几分钟，
@@ -26,9 +27,13 @@ class LevelMeter {
     private var running = false
     private var record: AudioRecord? = null
 
-    /** @return false = 麦克风起不来（没权限 / 被占用）。调用方静默降级，按键和摄像头照常。 */
+    /**
+     * @param onPcm 原始采样（同一线程、同一帧）。给音高追踪和「这一声是不是他」用 ——
+     *              **本类仍然不留任何音频**；要不要留、留多久，是调用方的事（见 YesNoActivity 的 PcmRing）。
+     * @return false = 麦克风起不来（没权限 / 被占用）。调用方静默降级，按键和摄像头照常。
+     */
     @SuppressLint("MissingPermission")
-    fun start(onLevel: (peak: Int) -> Unit): Boolean {
+    fun start(onLevel: (peak: Int) -> Unit, onPcm: ((pcm: ShortArray, n: Int) -> Unit)? = null): Boolean {
         if (running) return true
         val ch = AudioFormat.CHANNEL_IN_MONO
         val enc = AudioFormat.ENCODING_PCM_16BIT
@@ -63,6 +68,8 @@ class LevelMeter {
                 var peak = 0
                 for (i in 0 until n) peak = max(peak, abs(frame[i].toInt()))
                 onLevel(peak)
+                // ⚠️ frame 下一轮会被覆盖 —— 回调里要留就自己拷一份
+                onPcm?.invoke(frame, n)
             }
             try {
                 ar.stop()

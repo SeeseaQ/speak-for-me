@@ -104,18 +104,15 @@ dependencies {
     implementation("com.google.mediapipe:tasks-vision:$mediapipe")
 
     // ---- 声音词汇表（2026-10-10 新增）----
-    // AudioEmbedder：把一小段声音变成 1024 个数字（YAMNet 嵌入）。
-    //   用途见 core/SoundVocabulary.kt —— 让"认得出老人自己那一声"变成量距离。
+    // YAMNet 嵌入：把一小段声音变成 1024 个数字。用途见 core/SoundVocabulary、core/VoiceOwner。
     //
-    // ★ 为什么用 MediaPipe 而不是直接上 TFLite：
-    //   同一个 YAMNet 从 TF Hub 拿到的 TFLite 版，输入是**已经算好的频谱图**，
-    //   要自己实现 25ms 窗 / 10ms 跳 / 64 维 mel 滤波 —— 而这段前处理必须和
-    //   训练时逐位一致，差一点嵌入就飘了。MediaPipe 这版自带前处理，输入直接是
-    //   16 kHz 波形，**省掉的是一整类很难查的错**。
-    //
-    // ⚠️ 代价是体积：它的 arm64 原生库 7.1 MB（vision 那套是 12.7 MB），
-    //   加上模型 12.9 MB，APK 从 35 MB 涨到约 55 MB。这个账在 README 里记着。
-    implementation("com.google.mediapipe:tasks-audio:$mediapipe")
+    // 🔴 2026-10-11 从 MediaPipe tasks-audio 换成直接跑 TFLite（同一个模型文件）：
+    //   真机上「认识您」页先开了人脸（tasks-vision）再建 AudioEmbedder，报
+    //   `No registered object with name: …AudioEmbedderGraph` —— 两套 MediaPipe 原生库
+    //   共用一套 Java 入口，先加载的人脸库接管了调用。详见 audio/SoundEmbedder 文件头。
+    //   ⚠️ 前提是这个模型文件的输入是**波形**（MediaPipe 版本把前处理烧进了图里）——
+    //      SoundEmbedder.init() 会照实核对输入输出形状，不对就不启用，原因显示在诊断栏。
+    implementation("org.tensorflow:tensorflow-lite:2.16.1")
 
     testImplementation("junit:junit:4.13.2")
 

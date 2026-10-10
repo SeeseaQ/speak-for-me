@@ -69,6 +69,12 @@ class YesNoLearner(private val params: Params = Params()) {
         /** 出声时长（秒）。 */
         val durFloorS: Float = 0.2f,
         val durMarginS: Float = 0.2f,
+        /** 音调的升 / 降 / 拐弯（半音）。1.5 个半音 ≈ 普通话里一个声调起伏的下限。 */
+        val pitchFloorSt: Float = 1.5f,
+        val pitchMarginSt: Float = 1.0f,
+        /** 周期性的发声时长（秒）。 */
+        val hummedFloorS: Float = 0.15f,
+        val hummedMarginS: Float = 0.2f,
     )
 
     /** 一个特征当前学到了哪一步。 */
@@ -224,6 +230,9 @@ class YesNoLearner(private val params: Params = Params()) {
     }
 
     private fun marginOf(f: String) = when {
+        f == ResponseFeatures.PITCH_DUR -> params.hummedMarginS
+        f == ResponseFeatures.PITCH_ONE || f == ResponseFeatures.PITCH_BREAK -> 0.5f // 只有 0 或 1
+        f.startsWith(ResponseFeatures.PITCH) -> params.pitchMarginSt
         f.startsWith(ResponseFeatures.HEAD) -> params.headMargin
         f == ResponseFeatures.VOICE_LOUD -> params.loudMarginDb
         f == ResponseFeatures.VOICE_DUR -> params.durMarginS
@@ -232,6 +241,9 @@ class YesNoLearner(private val params: Params = Params()) {
     }
 
     private fun floorOf(f: String) = when {
+        f == ResponseFeatures.PITCH_DUR -> params.hummedFloorS
+        f == ResponseFeatures.PITCH_ONE || f == ResponseFeatures.PITCH_BREAK -> 1f
+        f.startsWith(ResponseFeatures.PITCH) -> params.pitchFloorSt
         f.startsWith(ResponseFeatures.HEAD) -> params.headFloor
         f == ResponseFeatures.VOICE_LOUD -> params.loudFloorDb
         f == ResponseFeatures.VOICE_DUR -> params.durFloorS
@@ -248,6 +260,7 @@ class YesNoLearner(private val params: Params = Params()) {
  * @param features 应答那几秒里，每一项相对他静息时的变化（见 [ResponseFeatures]）。
  *                 **空 = 那几秒没看到脸**，这一题不能用来学
  * @param pressed 他在那几秒里按了哪个键；没按是 null
+ * @param owner 那段声音是他发的把握度，见下
  */
 class AnchorTrial(
     val truth: Boolean,
@@ -255,6 +268,11 @@ class AnchorTrial(
     val features: Map<String, Float>,
     val pressed: Answer? = null,
     val t: Long = 0L,
+    /**
+     * 「那段声音是他发的」的把握度（[VoiceOwner]）。没录到声音 / 还没接上时为 null。
+     * 只记下来供以后标定 —— 不参与 [YesNoLearner] 的规则。
+     */
+    val owner: Float? = null,
 )
 
 /**
@@ -272,6 +290,39 @@ object ResponseFeatures {
     const val VOICE_DUR = VOICE + "dur"
     const val VOICE_ONE = VOICE + "one"
     const val VOICE_MANY = VOICE + "many"
+
+    /** 音调（见 core/Pitch）。只来自**周期性**的声音 —— 游戏里的爆炸、脚步进不来。 */
+    const val PITCH = "pitch:"
+    const val PITCH_DUR = PITCH + "dur"
+    /** 一口气哼完、中间没断。 */
+    const val PITCH_ONE = PITCH + "one"
+    /** 中间顿了一下（断成两段以上）。 */
+    const val PITCH_BREAK = PITCH + "break"
+    const val PITCH_RISE = PITCH + "rise"
+    const val PITCH_FALL = PITCH + "fall"
+    const val PITCH_DIP = PITCH + "dip"
+    const val PITCH_PEAK = PITCH + "peak"
+
+    /**
+     * 把「他那一声的音调怎么走」压成几个数，和脸、音量放进同一张表一起学。
+     *
+     * ★ 每一项都是「越大越明显」的非负数 —— [YesNoLearner] 的规则是「这一边最弱的一次
+     *   仍高过另一边最强的一次」，它只认单方向。所以「升」和「降」拆成两项，而不是一个带正负号的斜率。
+     *
+     * @return 这几秒没有像样的哼声 = 空表（没听到不是 0：不能让「没哼」在「升了 0 半音」上和「平着哼」混在一起）
+     */
+    fun pitch(shape: PitchShape?): Map<String, Float> {
+        if (shape == null) return emptyMap()
+        return linkedMapOf(
+            PITCH_DUR to shape.voicedS,
+            PITCH_ONE to if (shape.segments == 1) 1f else 0f,
+            PITCH_BREAK to if (shape.segments >= 2) 1f else 0f,
+            PITCH_RISE to shape.riseSt,
+            PITCH_FALL to shape.fallSt,
+            PITCH_DIP to shape.dipSt,
+            PITCH_PEAK to shape.peakSt,
+        )
+    }
 
     /** 录音层一帧 100 毫秒（同 WavRecorder）。 */
     const val LEVEL_FRAME_MS = 100
@@ -365,6 +416,13 @@ object ResponseFeatures {
         feature == VOICE_DUR -> "出声时长"
         feature == VOICE_ONE -> "哼一声"
         feature == VOICE_MANY -> "哼两声以上"
+        feature == PITCH_DUR -> "哼的时长"
+        feature == PITCH_ONE -> "一口气哼完"
+        feature == PITCH_BREAK -> "哼时中间一顿"
+        feature == PITCH_RISE -> "音调上扬"
+        feature == PITCH_FALL -> "音调下降"
+        feature == PITCH_DIP -> "音调先降后升"
+        feature == PITCH_PEAK -> "音调先升后降"
         feature.startsWith(SHAPE) -> FaceExpression.zhOf(feature.removePrefix(SHAPE))
         else -> feature
     }
@@ -375,6 +433,9 @@ object ResponseFeatures {
         feature == VOICE_LOUD -> "${v.toInt()} 分贝"
         feature == VOICE_DUR -> String.format(java.util.Locale.US, "%.1f 秒", v)
         feature == VOICE_ONE || feature == VOICE_MANY -> if (v >= 0.5f) "有" else "无"
+        feature == PITCH_ONE || feature == PITCH_BREAK -> if (v >= 0.5f) "有" else "无"
+        feature == PITCH_DUR -> String.format(java.util.Locale.US, "%.1f 秒", v)
+        feature.startsWith(PITCH) -> String.format(java.util.Locale.US, "%.1f 半音", v)
         else -> String.format(java.util.Locale.US, "%.2f", v)
     }
 

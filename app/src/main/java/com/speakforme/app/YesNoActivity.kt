@@ -16,16 +16,30 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.speakforme.app.audio.AudioCache
 import com.speakforme.app.audio.LevelMeter
+import com.speakforme.app.audio.SoundEmbedder
 import com.speakforme.app.audio.Speaker
 import com.speakforme.app.core.AnchorTrial
 import com.speakforme.app.core.Answer
+import com.speakforme.app.core.ConvergenceEngine
 import com.speakforme.app.core.FaceExpression
+import com.speakforme.app.core.PcmRing
+import com.speakforme.app.core.PitchContour
+import com.speakforme.app.core.PitchFrame
+import com.speakforme.app.core.PitchShape
+import com.speakforme.app.core.PitchTracker
 import com.speakforme.app.core.ResponseFeatures
+import com.speakforme.app.core.Rhythm
+import com.speakforme.app.core.Utterance
+import com.speakforme.app.core.VoiceOwner
+import com.speakforme.app.core.VoiceProfile
+import com.speakforme.app.core.VoiceSample
 import com.speakforme.app.core.VoiceText
 import com.speakforme.app.core.YesNoLearner
 import com.speakforme.app.databinding.ActivityYesNoBinding
 import com.speakforme.app.face.FaceChannel
+import com.speakforme.app.sound.VoiceProfileStore
 import com.speakforme.app.sound.YesNoStore
+import java.util.concurrent.Executors
 
 /**
  * 「认识您」—— 第 0 层：Agent 自己出题，学他怎么表示「是」和「不是」。
@@ -71,6 +85,12 @@ class YesNoActivity : AppCompatActivity() {
         private const val BEEP_MS = 600
         private const val AFTER_CUE_MS = 700L
         private const val DIAG_MS = 500L
+
+        private const val SAMPLE_RATE = 16000
+        /** 环形缓冲留多久：回答窗口最长 ~8 秒，再加念反馈的时间。 */
+        private const val RING_SECONDS = 12
+        /** 切出这一声给 YAMNet 时，两头各多留一点 —— 起音和收尾是音色最多的地方。 */
+        private const val CROP_PAD_MS = 50L
 
         private const val ANCHOR = "beep"
         private const val PREFS = "yesno"
@@ -122,6 +142,19 @@ class YesNoActivity : AppCompatActivity() {
     private val answerFrames = ArrayList<FaceExpression>()
     private val basePeaks = ArrayList<Int>()
     private val answerPeaks = ArrayList<Int>()
+    private val basePitch = ArrayList<PitchFrame>()
+    private val answerPitch = ArrayList<PitchFrame>()
+
+    // —— 声音：音高（core/Pitch）+「这一声是不是他」（core/VoiceOwner）——
+    // tracker / ring 只在录音线程上写；两者从同一刻开始喂同一串采样，所以时间轴是对齐的
+    private val tracker = PitchTracker()
+    private val ring = PcmRing(SAMPLE_RATE * RING_SECONDS)
+    private val embedder by lazy { SoundEmbedder(applicationContext) }
+    /** YAMNet 是同步阻塞的（几十毫秒），绝不能在主线程跑。 */
+    private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "yesno-voice").apply { isDaemon = true } }
+    private var profile = VoiceProfile()
+    private var lastPitchFrame: PitchFrame? = null
+    private var timbreState: String = "加载中"
 
     // —— 诊断栏用的读数 ——
     private var faceState: String = "等待启动"
@@ -168,6 +201,11 @@ class YesNoActivity : AppCompatActivity() {
         ).forEach { AudioCache.prefetchInBackground(this, VoiceText.flatten(it)) }
 
         trials.addAll(YesNoStore.load(this))
+        profile = VoiceProfileStore.load(this)
+        worker.execute {
+            val ok = embedder.init()
+            main.post { timbreState = if (ok) "已就绪（${embedder.shapes}）" else "用不了（${embedder.lastError ?: embedder.failureReason}）" }
+        }
         learned = learner.learn(trials)
         // 上次已经学会并验证过：这次直接进「自己验证」，两道题确认还认得 —— 人会变
         val verifiedBefore = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(K_VERIFIED, 0L) > 0
@@ -206,6 +244,8 @@ class YesNoActivity : AppCompatActivity() {
         face?.release()
         mic.stop()
         tone?.release()
+        worker.execute { embedder.close() }
+        worker.shutdown()
     }
 
     private fun startSensors() {
@@ -215,7 +255,18 @@ class YesNoActivity : AppCompatActivity() {
             faceState = "没有权限 —— 只能用声音和按键"
         }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            micState = if (mic.start { p -> main.post { onLevel(p) } }) "已开" else "打不开，可能被别的应用占着"
+            // 每次重开麦克风，音高和缓冲都从 0 开始 —— 两者的时间轴必须对齐
+            tracker.reset()
+            ring.reset()
+            val ok = mic.start(
+                onLevel = { p -> main.post { onLevel(p) } },
+                onPcm = { pcm, n ->
+                    ring.write(pcm, n)
+                    val frames = tracker.feed(pcm, n)
+                    if (frames.isNotEmpty()) main.post { onPitch(frames) }
+                },
+            )
+            micState = if (ok) "已开" else "打不开，可能被别的应用占着"
         } else {
             micState = "没有权限 —— 只能用脸和按键"
         }
@@ -254,6 +305,7 @@ class YesNoActivity : AppCompatActivity() {
             if (e != epoch) return@speak
             baseline.clear()
             basePeaks.clear()
+            basePitch.clear()
             main.postDelayed({ if (e == epoch) cue(e) }, BASELINE_MS)
         }
     }
@@ -305,6 +357,7 @@ class YesNoActivity : AppCompatActivity() {
         phase = Phase.WINDOW
         answerFrames.clear()
         answerPeaks.clear()
+        answerPitch.clear()
         b.tvHint.text = "用您自己的方式回答就行"
         val ms = (Config.waitSeconds.coerceAtLeast(6) * 1000).toLong()
         main.postDelayed({ if (e == epoch) closeWindow() }, ms)
@@ -319,6 +372,8 @@ class YesNoActivity : AppCompatActivity() {
         b.btnStop.setOnClickListener { finish() }
         b.btnStop.setOnLongClickListener {
             YesNoStore.clear(this)
+            VoiceProfileStore.clear(this)
+            profile = VoiceProfile()
             getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(K_VERIFIED).apply()
             trials.clear()
             learned = learner.learn(trials)
@@ -347,10 +402,56 @@ class YesNoActivity : AppCompatActivity() {
             putAll(ResponseFeatures.of(baseline.toList(), answerFrames.toList()))
             putAll(ResponseFeatures.voice(basePeaks.toList(), answerPeaks.toList()))
         }
+        val shape = PitchContour.of(basePitch.toList(), answerPitch.toList())
+        feats.putAll(ResponseFeatures.pitch(shape))
+
+        // 有一声像样的哼 ⇒ 后台切出来算 YAMNet 嵌入，回来再判「是不是他」；没有就直接往下走
+        if (shape == null || !embedder.isReady) {
+            settle(e, feats, shape, null)
+            return
+        }
+        val perMs = SAMPLE_RATE / 1000
+        val from = (shape.fromMs - CROP_PAD_MS) * perMs
+        val to = (shape.toMs + CROP_PAD_MS) * perMs
+        worker.execute {
+            val emb = ring.slice(from, to)?.let { embedder.embed(it) }
+            main.post { if (e == epoch) settle(e, feats, shape, emb) }
+        }
+    }
+
+    /**
+     * 回答窗口收尾：判「这一声是不是他」→ 记一题 → 重新学 → 念反馈。
+     *
+     * ★ 声音不像他的（把握度低于引擎的「不算」线）⇒ 这一题**声音那几项不拿去学**，
+     *   脸和按键照常 —— 舍友打游戏的声音不该被学成「他表示是的方式」。
+     *   把握度照实记进这一题（owner），以后标定用。
+     */
+    private fun settle(e: Int, feats: LinkedHashMap<String, Float>, shape: PitchShape?, emb: FloatArray?) {
+        var verdict: VoiceOwner.Verdict? = null
+        var dropped = false
+        if (shape != null) {
+            val rhythm = Rhythm(shape.segments, (shape.voicedS * 1000).toInt())
+            val u = Utterance(emb, rhythm, VoiceOwner.mouthOf(feats), inAnswerWindow = true)
+            verdict = VoiceOwner.judge(u, profile)
+            // 先判、再收进档案 —— 用这一声判这一声，等于自己给自己出答案
+            VoiceOwner.selfLabel(u)?.let { label ->
+                val sample = VoiceSample(emb, rhythm)
+                profile = profile.add(label, sample)
+                VoiceProfileStore.append(this, label, sample)
+            }
+            if (verdict.reliability < ConvergenceEngine.DOUBTFUL) {
+                feats.keys.removeAll { it.startsWith(ResponseFeatures.VOICE) || it.startsWith(ResponseFeatures.PITCH) }
+                dropped = true
+            }
+        }
+        lastVoice = VoiceReport(shape, verdict, dropped, emb != null)
         // ★ 读他的答案用「加这一题之前」学到的东西 —— 用这一题学完再猜这一题，等于自己给自己出答案
         val canReadBefore = learner.canRead(learned)
         val guess = if (canReadBefore) learner.predict(feats, learned) else null
-        val trial = AnchorTrial(truth, ANCHOR, feats, pressed, System.currentTimeMillis())
+        val trial = AnchorTrial(
+            truth, ANCHOR, feats, pressed, System.currentTimeMillis(),
+            owner = verdict?.reliability?.toFloat(),
+        )
         trials.add(trial)
         YesNoStore.append(this, trial)
         learned = learner.learn(trials)
@@ -434,6 +535,15 @@ class YesNoActivity : AppCompatActivity() {
         }
     }
 
+    private fun onPitch(frames: List<PitchFrame>) {
+        lastPitchFrame = frames.last()
+        when (phase) {
+            Phase.BASELINE -> basePitch.addAll(frames)
+            Phase.WINDOW -> answerPitch.addAll(frames)
+            else -> Unit
+        }
+    }
+
     private fun onLevel(peak: Int) {
         lastPeak = peak
         when (phase) {
@@ -444,6 +554,16 @@ class YesNoActivity : AppCompatActivity() {
     }
 
     // ================================================================= 显示
+
+    /** 上一题的声音读数，给结果区显示。 */
+    private class VoiceReport(
+        val shape: PitchShape?,
+        val verdict: VoiceOwner.Verdict?,
+        val dropped: Boolean,
+        val embedded: Boolean,
+    )
+
+    private var lastVoice: VoiceReport? = null
 
     private fun render(last: Triple<AnchorTrial, Answer?, Map<String, Float>>?) {
         val r = learned
@@ -487,6 +607,20 @@ class YesNoActivity : AppCompatActivity() {
                 }
             )
             append('\n').append(if (feats.isEmpty()) "那几秒没看到也没听到" else "那几秒变化最大：$top")
+            lastVoice?.let { v ->
+                append('\n')
+                val s = v.shape
+                if (s == null) {
+                    append("声音：没听到像样的哼声（只有不成调的响动，或者没出声）")
+                } else {
+                    append("声音：").append(s.describe()).append("  ").append(PitchContour.sparkline(s.trace))
+                }
+                v.verdict?.let { o ->
+                    append('\n').append(o.describe())
+                    if (!v.embedded) append(" · 音色没算出来")
+                    if (v.dropped) append("\n⚠️ 这段声音不像您的，声音那几项这一题不拿去学")
+                }
+            }
             guess?.let { append("\nAgent 读到的：「${if (it == Answer.YES) "是" else "不是"}」") }
         }
     }
@@ -537,6 +671,15 @@ class YesNoActivity : AppCompatActivity() {
             f.lastError?.let { append("模型报错：").append(it).append('\n') }
             append("麦克风：").append(micState).append(" · 现在 ").append(lastPeak)
             append("  ").append(bar(lastPeak)).append('\n')
+            val pf = lastPitchFrame
+            append("音高：")
+            val hz = pf?.f0
+            if (pf == null) append("还没有读数")
+            else if (hz == null || pf.clarity < PitchContour.Params().clarityMin) append("— 不成调")
+            else append("${hz.toInt()} Hz")
+            pf?.let { append(" · 周期性 ${"%.2f".format(it.clarity)}") }
+            append(" · 音色模型：").append(timbreState).append('\n')
+            append("声音档案：您的 ${profile.his.size} 段 / 旁人 ${profile.others.size} 段\n")
             val e = lastFrame
             if (e == null) {
                 append("脸：一次都还没认出来\n")
@@ -556,6 +699,7 @@ class YesNoActivity : AppCompatActivity() {
     /** 电平条：一格 ≈ 6 分贝，人声下限（1600）大约在第 4 格。 */
     private fun bar(peak: Int): String {
         val cells = if (peak <= 100) 0 else (20 * kotlin.math.log10(peak / 100f) / 6f).toInt().coerceIn(0, 10)
-        return "▮".repeat(cells) + "▯".repeat(10 - cells)
+        // ⚠️ 空格子用「·」：荣耀的字体里没有「▯」，真机上显示成豆腐块
+        return "▮".repeat(cells) + "·".repeat(10 - cells)
     }
 }

@@ -67,6 +67,7 @@ object YesNoStore {
         put("anchor", t.anchor)
         put("truth", t.truth)
         t.pressed?.let { put("pressed", it.name) }
+        t.owner?.let { put("owner", String.format(Locale.US, "%.3f", it).toDouble()) }
         put("f", t.features.entries.joinToString(",") { (k, v) -> "$k:${String.format(Locale.US, "%.3f", v)}" })
     }.toString()
 
@@ -93,6 +94,7 @@ object YesNoStore {
                 features = feats,
                 pressed = if (o.has("pressed")) runCatching { Answer.valueOf(o.getString("pressed")) }.getOrNull() else null,
                 t = o.optLong("t", 0L),
+                owner = if (o.has("owner")) o.optDouble("owner").toFloat() else null,
             )
         } catch (_: Throwable) {
             null

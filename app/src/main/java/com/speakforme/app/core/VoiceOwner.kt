@@ -87,6 +87,26 @@ object VoiceOwner {
 
     enum class Label { HIS, NOT_HIS }
 
+    /**
+     * 算「嘴在不在动」看哪几项。
+     *
+     * 🔴 不能只看张嘴（jawOpen）—— 2026-10-11 真机：开发侧受试闭着嘴哼「嗯」，
+     *    jawOpen 是 **0.00**，动的是抿嘴（mouthPress 0.14 / 0.20）和下唇上推（mouthShrugLower 0.31）。
+     *    「嗯」本来就是闭口音；只看张嘴，他哼的每一声都会被判成「嘴没动」。
+     */
+    val MOUTH_SHAPES = listOf(
+        "jawOpen", "mouthClose", "mouthFunnel", "mouthPucker",
+        "mouthPressLeft", "mouthPressRight", "mouthRollLower", "mouthRollUpper",
+        "mouthShrugLower", "mouthShrugUpper", "cheekPuff",
+    )
+
+    /**
+     * 从「认识您」页那一题的特征表（[ResponseFeatures.of]，已经是相对静息的变化）里取嘴部动作。
+     * 一项嘴部系数都没有（没看到脸）= null。
+     */
+    fun mouthOf(features: Map<String, Float>): Float? =
+        MOUTH_SHAPES.mapNotNull { features[ResponseFeatures.SHAPE + it] }.maxOrNull()
+
     fun judge(u: Utterance, profile: VoiceProfile, p: Params = Params()): Verdict {
         val parts = ArrayList<Part>()
         val prior = if (u.inAnswerWindow) p.priorInWindow else p.priorOutOfWindow
