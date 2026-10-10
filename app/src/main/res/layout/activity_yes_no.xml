@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「认识您」—— 第 0 层：Agent 自己出「答案已知」的题，学他怎么表示是 / 不是。
+  （设计见 docs/DESIGN.md §4 第 0 层）
+
+  上半：问句（给病人听、给病人看，大字）
+  中间：学到了什么 + 设备此刻看见了什么（给床边的人看，小字 —— 照实说，不藏）
+  下半：三个大键（按键永远可用，红线 1）
+
+  ⚠️ 所有 layout_width / layout_height 一律显式写在这里，不许放进 style
+     （2026-10-05 真机 inflate 崩溃的教训，见 activity_sound_probe.xml 顶部）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="认识您：您怎么表示「是」和「不是」"
+        android:textColor="@color/text_faint"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/tvQuestion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:gravity="center"
+        android:lineSpacingExtra="8dp"
+        android:text="正在准备…"
+        android:textColor="@color/text"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:textColor="@color/accent"
+        android:textSize="16sp"
+        tools:text="用您自己的方式回答就行" />
+
+    <!-- 学到了什么 + 看见了什么。可滚动：题多了会变长 -->
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_card"
+        android:padding="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvLearned"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="4dp"
+                android:textColor="@color/text"
+                android:textSize="16sp"
+                tools:text="「是」：上下点头 7° 起（3 / 3 次）✔ 已确认" />
+
+            <TextView
+                android:id="@+id/tvLast"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:lineSpacingExtra="3dp"
+                android:textColor="@color/text_dim"
+                android:textSize="14sp" />
+
+            <!-- 诊断栏：设备此刻看见了什么。等宽小字，给床边的人和开发者复核 -->
+            <TextView
+                android:id="@+id/tvDiag"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="monospace"
+                android:lineSpacingExtra="2dp"
+                android:textColor="@color/text_faint"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="150dp"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/btnYes"
+            style="@style/BigAnswerButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_margin="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_yes"
+            android:contentDescription="是"
+            android:text="@string/btn_yes" />
+
+        <TextView
+            android:id="@+id/btnNo"
+            style="@style/BigAnswerButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_margin="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_no"
+            android:contentDescription="不是"
+            android:text="@string/btn_no" />
+
+        <TextView
+            android:id="@+id/btnRepeat"
+            style="@style/BigAnswerButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_margin="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_repeat"
+            android:contentDescription="再说一遍"
+            android:text="@string/btn_repeat" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/btnStop"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_ghost"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="先到这儿（长按 = 清空重新认识）"
+        android:textColor="@color/text_dim"
+        android:textSize="16sp" />
+</LinearLayout>

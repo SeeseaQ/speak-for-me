@@ -142,6 +142,13 @@
             android:label="问问他这一声"
             android:screenOrientation="portrait" />
 
+        <!-- 第 0 层：学他怎么表示是 / 不是（docs/DESIGN.md §4）。从设置页进，会开摄像头 -->
+        <activity
+            android:name=".YesNoActivity"
+            android:exported="false"
+            android:label="认识您"
+            android:screenOrientation="portrait" />
+
         <!-- 床边常驻服务：START_STICKY，被系统杀掉后自己回来 -->
         <service
             android:name=".service.BedsideService"

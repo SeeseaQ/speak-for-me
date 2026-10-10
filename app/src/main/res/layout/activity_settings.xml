@@ -228,6 +228,23 @@
             android:textColor="@color/text_dim"
             android:textSize="16sp" />
 
+        <!--
+          第 0 层「认识您」的入口：设备自己出答案已知的题，学他怎么表示是 / 不是。
+          ⚠️ 同样放在设置页里：这一页会开前置摄像头，不该被病人误触进去。
+        -->
+        <TextView
+            android:id="@+id/btnYesNo"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_ghost"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="认识他：学他怎么表示是 / 不是"
+            android:textColor="@color/text_dim"
+            android:textSize="16sp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

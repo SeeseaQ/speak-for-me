@@ -127,6 +127,8 @@ class FaceChannel(
         val helper = landmarker ?: FaceLandmarkerHelper(
             context = context,
             onResult = ::onFrameResult,
+            // 荣耀等机型会把 App 自己的日志滤掉 —— 错误必须能在界面上看到，见「认识您」页的诊断栏
+            onError = { lastError = it },
             onExpression = ::forwardExpression,
         ).also { landmarker = it }
 
@@ -275,6 +277,7 @@ class FaceChannel(
         // 但判定层只关心"左右各摆了多少度"，取的是绝对值 —— 见
         // FaceGestureDetector.resolveHeadGesture）。所以这里不做额外翻转，
         // 少一次像素操作。
+        framesSent++
         helper.detect(bitmap, now)
     }
 
@@ -335,9 +338,9 @@ class FaceChannel(
      *    唯一那个平面拷进 bitmap。不要再判断 pixelStride == 4 之类的 ——
      *    格式是我们自己指定的，那种"防御性代码"只会掩盖真正的错误。
      *
-     * ⚠️ 旋转交给 MediaPipe 不管 —— 它收到的是正立的 bitmap。
-     *    `imageInfo.rotationDegrees` 在这里是 0（因为 CameraX 已在输出时应用了旋转），
-     *    所以**不要**自己再 postRotate，否则会转两次、头变横的。
+     * ⚠️ 旋转：按 `imageInfo.rotationDegrees` 照实摆正（见函数体内 2026-10-10 的说明）。
+     *    是 0 时一行不多做；不是 0 时只转这一次 —— CameraX 没开 setOutputImageRotationEnabled，
+     *    像素本身没被转过，不会「转两次」。
      */
     private fun ImageProxy.toBitmapCompat(): Bitmap? {
         val plane = planes.firstOrNull() ?: return null
@@ -346,11 +349,54 @@ class FaceChannel(
 
         val w = width
         val h = height
+        lastFrameInfo = FrameInfo(w, h, imageInfo.rotationDegrees, plane.rowStride)
         // 复用同一张 bitmap —— 10fps × 640×480 每帧新建会让 GC 频繁触发，床边设备会卡
         val bmp = cachedBitmap?.takeIf { it.width == w && it.height == h && !it.isRecycled }
             ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { cachedBitmap = it }
 
-        bmp.copyPixelsFromBuffer(buffer)
-        return bmp
+        // 🔴 2026-10-10 真机：面部通道开着、摄像头也确实在用，点头却毫无反应。
+        //    下面两处原先都是「假设成立就不处理」，而两个假设**都没在真机上核过**：
+        //    ① 行宽：有的机型每行末尾有对齐填充（rowStride > w×4），整块拷会让每一行错位 ——
+        //       画面变成斜条纹，模型找不到脸，**不报错**。
+        //    ② 旋转：CameraX 的 ImageAnalysis **默认不旋转**像素（rotationDegrees 只是告知），
+        //       竖屏前置镜头给出的通常是横躺的脸（270°）。原注释说「这里是 0」—— 没量过。
+        //    两处都改成「照实读、需要才处理」：假设成立时一行不多做，不成立时把画面摆正。
+        //    读数显示在「认识您」页的诊断栏里，以后不用再猜。
+        val rowBytes = w * 4
+        if (plane.rowStride == rowBytes) {
+            bmp.copyPixelsFromBuffer(buffer)
+        } else {
+            val packed = java.nio.ByteBuffer.allocate(rowBytes * h)
+            val row = ByteArray(rowBytes)
+            for (y in 0 until h) {
+                buffer.position(y * plane.rowStride)
+                buffer.get(row, 0, rowBytes)
+                packed.put(row)
+            }
+            packed.rewind()
+            bmp.copyPixelsFromBuffer(packed)
+        }
+
+        val rot = imageInfo.rotationDegrees
+        if (rot == 0) return bmp
+        val m = android.graphics.Matrix().apply { postRotate(rot.toFloat()) }
+        return Bitmap.createBitmap(bmp, 0, 0, w, h, m, false)
     }
+
+    /** 最近一帧的原始读数 —— 只给诊断栏看。 */
+    class FrameInfo(val width: Int, val height: Int, val rotation: Int, val rowStride: Int)
+
+    @Volatile
+    var lastFrameInfo: FrameInfo? = null
+        private set
+
+    /** MediaPipe 最近一次运行时报的错。null = 没报过。 */
+    @Volatile
+    var lastError: String? = null
+        private set
+
+    /** 送进模型的帧数（累计）。诊断栏拿它和「看到脸的帧数」比。 */
+    @Volatile
+    var framesSent: Long = 0
+        private set
 }

@@ -87,6 +87,9 @@ class SettingsActivity : AppCompatActivity() {
         b.btnSound.setOnClickListener {
             startActivity(Intent(this, SoundActivity::class.java))
         }
+        b.btnYesNo.setOnClickListener {
+            startActivity(Intent(this, YesNoActivity::class.java))
+        }
 
         b.tvStatus.text = diagnostics() +
             "\n\n长按「保存」= 清空离线语音包" +
