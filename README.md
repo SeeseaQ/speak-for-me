@@ -346,6 +346,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | 收敛逻辑 / 题库 | `EXPERIMENTS.md` | 消融实验数据在里面，改之前先看哪些是被测过的 |
 | 护理 / 用药线 | `EXPERIMENTS.md` §9 / §10 | 含真机验证步骤与诚实边界 |
 | **情绪线** | `EXPERIMENTS.md` **§12** | ★ 全项目证据最强的一张牌（BILAT-1 RCT）＋四条红线 |
+| ★ **整包设计交接 / 换人接手** | `docs/DESIGN_HANDOFF.md` | **自包含**：产品定位 / 代码地图 / 主流程数据流 / 六条线现状 / 「他自己的声音」破译层 / **第 0 层（未解决）** / 红线与不变式 / 诚实边界 / 建议交接任务。**接手的人或模型先读这一份** |
 | 依据文档（仓库外） | `DATA_EVIDENCE.md` §5.3 / §5.3b / §5.7、`CARE_RESEARCH.md` §1.4 | 数据与照护设计依据 |
 
 **改完交给队长验** —— 他跑 `tools/verify_care.py`（真机 11 步）过一遍再进 `main`。
