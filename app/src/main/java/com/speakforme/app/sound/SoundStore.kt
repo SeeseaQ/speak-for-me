@@ -2,7 +2,7 @@ package com.speakforme.app.sound
 
 import android.content.Context
 import com.speakforme.app.audio.SoundEmbedder
-import com.speakforme.app.core.Answer
+import com.speakforme.app.core.SoundMeaning
 import com.speakforme.app.core.SoundCodec
 import com.speakforme.app.core.SoundWord
 import org.json.JSONArray
@@ -38,8 +38,12 @@ object SoundStore {
      * 🔴 读到不认识的版本一律**当作空的**，而不是尽力解析 ——
      *    这套东西丢了大不了重录一次，而"半读懂的样本"会让设备
      *    对着病人乱认，那个代价比丢掉大得多。
+     *
+     * v1 → v2：词条里那个字段从 `answer`（这一声算不算一次应答）
+     *          换成了 `meaning`（这一声到底什么意思）。
+     *          v1 的老文件**照样能读**（见 [parseMeaning]），但不再写。
      */
-    private const val VERSION = 1
+    private const val VERSION = 2
 
     /** 落盘在单线程上排队，保证"后一次保存不会先落"。 */
     private val io = Executors.newSingleThreadExecutor { r ->
@@ -71,7 +75,10 @@ object SoundStore {
             return emptyList() // 被截断 / 改坏了 —— 当空的重来
         }
 
-        if (root.optInt("version", 0) != VERSION) return emptyList()
+        // ⚠️ v1 也放行 —— 老设备升上来不能把教过的声音全抹掉。
+        //    认不出的版本仍然一律当空的，理由见 [VERSION]。
+        val version = root.optInt("version", 0)
+        if (version != 1 && version != VERSION) return emptyList()
         // 🔴 维度对不上 = 这批样本是另一版模型录的。
         //    它们和现在的模型不在同一个坐标系里，拿去比距离只会得到垃圾 ——
         //    宁可让家属重录，也不能让设备拿着旧坐标乱认。
@@ -96,7 +103,7 @@ object SoundStore {
                         ?.let { samples.add(it) }
                 }
             }
-            out.add(SoundWord(id, label, samples, parseAnswer(o.optString("answer", ""))))
+            out.add(SoundWord(id, label, samples, parseMeaning(o, version)))
         }
         return out
     }
@@ -140,7 +147,7 @@ object SoundStore {
                 put(JSONObject().apply {
                     put("id", w.id)
                     put("label", w.label)
-                    put("answer", w.answer.name)
+                    put("meaning", w.meaning.code)
                     put("samples", JSONArray().apply {
                         for (s in w.samples) put(SoundCodec.encode(s))
                     })
@@ -165,10 +172,23 @@ object SoundStore {
         }
     }
 
-    private fun parseAnswer(s: String): Answer = when (s) {
-        "YES" -> Answer.YES
-        "NO" -> Answer.NO
-        "REPEAT" -> Answer.REPEAT
-        else -> Answer.UNKNOWN
+    /**
+     * 读一个词条的意思。
+     *
+     * v2 直接读 `meaning`；v1 从 `answer` 迁过来（YES→[SoundMeaning.Yes]、
+     * NO→[SoundMeaning.No]、其余→[SoundMeaning.Unknown]）。
+     *
+     * ⚠️ v1 没有 needId 这个概念，所以老词条迁过来**都是 Unknown** ——
+     *    这是对的，不是妥协：v1 的 label 是家属打进去的猜名，
+     *    从来没被病人确认过。它本来就该回到「还没破译」，等着被重新问一遍。
+     *    样本保留着，所以重新破译不用重录。
+     */
+    private fun parseMeaning(o: JSONObject, version: Int): SoundMeaning {
+        if (version >= 2) return SoundMeaning.ofCode(o.optString("meaning", ""))
+        return when (o.optString("answer", "")) {
+            "YES" -> SoundMeaning.Yes
+            "NO" -> SoundMeaning.No
+            else -> SoundMeaning.Unknown
+        }
     }
 }

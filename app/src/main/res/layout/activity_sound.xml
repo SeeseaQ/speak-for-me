@@ -42,7 +42,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:lineSpacingExtra="4dp"
-            android:text="教设备认他自己发出的声音。\n\n他平时怎么哼、怎么叹气、怎么应一声，就那样发出来就行 —— 不用改，也不用学新的。录几遍，以后他一这样，设备就知道他的意思。\n\n不用他配合很久，一次几秒钟。"
+            android:text="教设备认他自己发出的声音。\n\n他平时怎么哼、怎么叹气、怎么应一声，就那样发出来就行 —— 不用改，也不用学新的。录几遍，以后他一这样，设备就知道他的意思。\n\n名字不用谁去打。设备会用语音问他「您这一声，是表示什么」，他答一声是或不是 —— 意思是**他自己确认的**，不是别人替他猜的。\n\n不用他配合很久，一次几秒钟。"
             android:textColor="@color/text_dim"
             android:textSize="14sp" />
 
@@ -64,7 +64,7 @@
             android:background="@drawable/bg_card"
             android:lineSpacingExtra="5dp"
             android:padding="14dp"
-            android:text="还没有教过。\n\n点下面的「+ 教它一个新声音」，起个名字（比如「疼」），然后让他发一声、录下来。一个意思录三遍就能用了。"
+            android:text="还没有教过。\n\n点下面的「+ 教它一个新声音」，让他发一声、录下来。\n\n然后设备会去问他这一声是什么意思 —— 他应一声是或不是就行，不用谁打名字。问出来之后再补录两遍，一共三遍就能用了。"
             android:textColor="@color/text_faint"
             android:textSize="14sp" />
 

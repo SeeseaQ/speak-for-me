@@ -125,6 +125,23 @@
             android:label="他自己的声音"
             android:screenOrientation="portrait" />
 
+        <!--
+          破译一声 —— Agent 用语音问，病人答是 / 不是。
+
+          ★ 它和 SoundActivity 是**两个受众**的界面，所以分成两个 Activity，而不是一页两态：
+            SoundActivity 是家属在操作（看词条表、录样本），字号小、说明多；
+            这一页是**给病人听、给病人按**的，照主界面的体例做大字大键。
+            合在一页里，两种字号和两种语言会互相打架，最后两边都不好用。
+
+          它自己不录新声音（只读 SoundActivity 留下的那一份来放给他听），
+          但要开麦克风听应答 —— 所以同样不给外部入口。
+        -->
+        <activity
+            android:name=".SoundProbeActivity"
+            android:exported="false"
+            android:label="问问他这一声"
+            android:screenOrientation="portrait" />
+
         <!-- 床边常驻服务：START_STICKY，被系统杀掉后自己回来 -->
         <service
             android:name=".service.BedsideService"

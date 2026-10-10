@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  破译一声 —— **给病人听、给病人按**的一页。
+
+  ⚠️ 它和 activity_sound.xml（家属侧）不是一类界面，别混：
+     那一页是家属在操作，文字密、有说明、有词条表；
+     这一页是 Agent 在问、病人在答，所以照 activity_main.xml 的体例做 ——
+     大字、大键、少字。
+
+  ★ 为什么保留三个大键（明明有语音应答）：
+     「按键永远可用、关不掉」是这条线的不变式。语音只是多开一条路，
+     不是换一条路 —— 手不能动、或者屋里太吵的时候，按键还得在。
+
+  ⚠️ 所有 layout_width / layout_height 一律显式写在这里，不许放进 style。
+     2026-10-05 真机崩溃的原因就是「只写在 style 里」——
+     编译、Lint、自定义静态检查三层全查不出，只有真机 inflate 时抛
+     "You must supply a layout_width attribute"。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <!-- 顶部：在跟谁说话。小字，不占他的心 -->
+    <TextView
+        android:id="@+id/tvWho"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/text_faint"
+        android:textSize="15sp"
+        tools:text="正在听懂老陈的这一声" />
+
+    <!-- 中间：问句。整页最大的东西 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvQuestion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:lineSpacingExtra="10dp"
+            android:text="正在准备…"
+            android:textColor="@color/text"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+
+        <!--
+          「第 N 句」是给护工看的进度，不是给病人看的。
+          刻意放在问句下面、小字、暗色 —— 病人不需要知道这一问是第几问。
+        -->
+        <TextView
+            android:id="@+id/tvProgress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:gravity="center"
+            android:textColor="@color/text_faint"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!-- 三个大键：和主界面同一套版式与配色，不在这里另立一套语言 -->
+    <LinearLayout
+        android:id="@+id/btnRow"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="0.55"
+        android:orientation="horizontal"
+        tools:ignore="NestedWeights">
+
+        <TextView
+            android:id="@+id/btnYes"
+            style="@style/BigAnswerButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_margin="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_yes"
+            android:contentDescription="是"
+            android:text="@string/btn_yes" />
+
+        <TextView
+            android:id="@+id/btnNo"
+            style="@style/BigAnswerButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_margin="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_no"
+            android:contentDescription="不是"
+            android:text="@string/btn_no" />
+
+        <TextView
+            android:id="@+id/btnRepeat"
+            style="@style/BigAnswerButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_margin="5dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_btn_repeat"
+            android:contentDescription="再说一遍"
+            android:text="@string/btn_repeat" />
+    </LinearLayout>
+
+    <!-- 出口。细条、无底色 —— 不做成「第四个大键」 -->
+    <TextView
+        android:id="@+id/btnStop"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_ghost"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="先不问了"
+        android:textColor="@color/text_dim"
+        android:textSize="18sp" />
+</LinearLayout>

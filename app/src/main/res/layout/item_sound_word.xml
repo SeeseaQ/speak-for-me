@@ -47,6 +47,29 @@
             android:textSize="13sp" />
     </LinearLayout>
 
+    <!--
+      「问问他」：破译这一声是什么意思。
+
+      ★ 它才是这张卡片上的**主要动作** —— 名字不该由家属打进去，
+        该由病人在问答里确认（见 SoundProbeActivity）。
+        还没破译（意思是"不知道"）时，这一行状态会明说「点问问他」。
+    -->
+    <TextView
+        android:id="@+id/btnAsk"
+        android:layout_width="wrap_content"
+        android:layout_height="46dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_ghost"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:minWidth="88dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:text="问问他"
+        android:textColor="@color/accent"
+        android:textSize="15sp" />
+
     <!-- 「录一声」：这是这一页用得最多的动作，给足面积 -->
     <TextView
         android:id="@+id/btnRecord"
@@ -64,8 +87,8 @@
         android:textColor="@color/accent"
         android:textSize="15sp" />
 
-    <!-- 改名 / 删除。刻意做小、而且不用「删除」两个字占位 —— 它是低频动作，
-         不该和「录一声」抢注意力；但也不能藏到找不到。 -->
+    <!-- 重新问 / 删除。刻意做小 —— 它们是低频动作，
+         不该和「问问他」「录一声」抢注意力；但也不能藏到找不到。 -->
     <TextView
         android:id="@+id/btnMore"
         android:layout_width="40dp"

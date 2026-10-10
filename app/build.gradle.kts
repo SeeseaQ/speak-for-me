@@ -118,4 +118,11 @@ dependencies {
     implementation("com.google.mediapipe:tasks-audio:$mediapipe")
 
     testImplementation("junit:junit:4.13.2")
+
+    // org.json 在 JVM 单测里默认是 android.jar 里的 **stub** —— 一调用就抛
+    // "Method ... not mocked"，而 SoundDialogStore 最该测的恰恰是 JSON 的转义
+    // 和坏行容错（「一条事件必须压在一行里」这件事一旦破了，是**静默**丢记录）。
+    // 所以给测试环境一份真实实现覆盖掉那个 stub。
+    // ⚠️ 只进 test 配置，不进 APK —— 打包时 android.jar 里的那份才是真的。
+    testImplementation("org.json:json:20231013")
 }

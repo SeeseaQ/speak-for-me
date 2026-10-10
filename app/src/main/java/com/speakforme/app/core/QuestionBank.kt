@@ -27,6 +27,14 @@ object QuestionBank {
      */
     const val FALLBACK_SPOKEN = "我可能没问对。我叫个人来看看。"
 
+    /**
+     * 破译一声时的问句前缀。
+     *
+     * ★ 这几个字是关键，不是装饰：不带它，念出来就是「是不是身上疼？」——
+     *   病人会以为在问「你现在疼不疼」，而不是「你刚才那一声是什么意思」。
+     */
+    const val PROBE_PREFIX = "您这一声，是表示"
+
     val needs: List<Need> = listOf(
         Need("N01", "想喝水", "我想喝水", "生理需求", 0.12, listOf("水", "喝水", "渴", "茶", "汤")),
         Need("N02", "身上疼", "我身上疼", "身体不适", 0.11, listOf("疼", "痛")),
@@ -140,6 +148,37 @@ object QuestionBank {
      */
     val speakables: List<String>
         get() = (questions.map { it.text } + needs.map { it.spoken } + FALLBACK_SPOKEN).distinct()
+
+    /**
+     * 破译一声时问的那一句话。例：「您这一声，是表示身上疼吗？」
+     *
+     * ★ 为什么放在这里、而不是写在界面里：和 [speakables] 同一条原则 ——
+     *   **运行时会念出来的句子只能有一个真源**。这 20 句由 [needs] 自动长出来
+     *   （加一个需求就多一句），不用手工同步；将来要做离线预生成，
+     *   照 [probeSpeakables] 生成就行，不会漏。
+     *
+     * ⚠️「别的事」([UNKNOWN_ID]) 没有这句话 —— 问「这一声是表示别的事吗」
+     *   对病人是句废话，而且会把他往一个没有内容的选项上引。
+     *
+     * @return 没有对应需求时返回空串（调用方应退回问句本身的文本）。
+     */
+    fun probeText(needId: String): String {
+        val n = byId[needId] ?: return ""
+        if (n.id == UNKNOWN_ID) return ""
+        return PROBE_PREFIX + n.label + "吗？"
+    }
+
+    /**
+     * [probeText] 覆盖到的全部句子。
+     *
+     * ⚠️ 这 20 句**刻意不进 [speakables]**，也就不进离线语音包：
+     *   20 句 × 9 套音色 ≈ +5.5 MB，而离线包已经 13 MB。
+     *   代价是**第一次**问会走系统 TTS（普通话），几秒后云端合成完毕写进缓存，
+     *   第二次起就是离线可用的 —— [com.speakforme.app.audio.Speaker] 本来就是这个行为。
+     *   真要预生成，改 `tools/build_voice_pack.py` 时把这份列表一起带上即可。
+     */
+    val probeSpeakables: List<String>
+        get() = needs.mapNotNull { probeText(it.id).ifBlank { null } }
 
     /**
      * 「他刚说了一句」用：把识别出来的文字去撞关键词表。

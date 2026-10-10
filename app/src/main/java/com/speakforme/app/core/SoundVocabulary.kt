@@ -10,13 +10,19 @@ import kotlin.math.sqrt
  *   很实在的话：「录一个短 click 声音花了我 15 分钟，非常累」，每个声音要录够 60~90 秒。
  *   一个脑卒中后、说话都费劲的人，被要求反复发同一个音直到录够样本 ——
  *   这不是"给他玩"，这是又一件他做不好的事。
- *   ⇒ 家属（或护工）拿着手机录；病人只负责平常那样哼一声。
+ *   ⇒ 家属（或护工）拿着手机录；病人只负责平常那样哼一声、
+ *     以及在设备问「您这一声，是表示疼吗」时答一句是 / 不是（见 [SoundProbe]）。
  *
- * ★ 为什么**意思由人指定**，不是从声音里猜：
+ * ★ 为什么意思**不能从声音里猜**，必须问出来：
  *   Kaggle 那份婴儿哭声数据集（4 类）的作者自己写了：`needs` 这一类是**故意合并**的，
- *   因为「这些类别无法仅从短音频可靠区分 —— 有经验的父母靠的是上下文，不是声学特征」。
- *   想从一声哼里听出「疼 / 渴 / 烦」，是同一条死路。
- *   ⇒ 家属说"这声是疼"，那就是疼。设备只负责"认得出是不是这一声"。
+ *   因为「这些类别无法仅从短音频可靠区分 —— 有经验的父母靠的是**上下文**，不是声学特征」。
+ *   想从一声哼里直接听出「疼 / 渴 / 烦」，是同一条死路。
+ *
+ *   ⚠️ 但「不能从声音猜」**不等于**「只能由家属指定」—— 那是我们早期的做法，也是错的：
+ *      名字是家属打进去的猜名，病人从没确认过。
+ *   ⇒ 正确的第三条路是**问本人**：设备只负责「认得出是不是同一类声音」，
+ *     意思是 Agent 一句一句问出来的（见 [SoundProbe]）。
+ *     语义不来自声学特征，来自**病人的确认** —— 这才是这条线的立足点。
  *
  * ⚠️ 不叫「自定义语音指令」而叫「他的一套声音」：这个词必须是**主语是他的**。
  *    一旦叫"指令"，家属就会开始教他"该怎么哼"，那就又变成他学设备了。
@@ -39,14 +45,18 @@ class SoundWord(
     val samples: List<FloatArray>,
 
     /**
-     * 这个词条回答的是哪个「是 / 不是」问题。
+     * 这一声到底是什么意思。
      *
-     * ⚠️ 默认 [Answer.UNKNOWN] = **它不是一个应答，是一次表达**。
-     *    「疼」「要翻身」这类词条本来就答不了是/否 —— 它们走的是表达线
-     *    （记进护理记录、标记成待办），不是收敛引擎那条线。
-     *    只有明确是「是」「不是」意思的词条才该填 [Answer.YES] / [Answer.NO]。
+     * ★ 默认 [SoundMeaning.Unknown] = **还不知道，正在破译**。
+     *   这是初始状态，也是唯一诚实的默认值 —— 在 Agent 问出来之前，
+     *   这一声是什么意思**谁都不知道**，包括家属。
+     *
+     * ⚠️ 这个字段以前叫 `answer`、类型是 [Answer]。那是错的：
+     *   它回答的是「这一声在系统里扮演什么角色」（算不算一次应答），
+     *   而不是「病人在说什么」。角色是系统的内务，意思是病人的事。
+     *   混在一起会写出「它说自己是个应答，但没人知道应答的是什么」这种状态。
      */
-    val answer: Answer = Answer.UNKNOWN,
+    val meaning: SoundMeaning = SoundMeaning.Unknown,
 ) {
 
     /**
@@ -60,11 +70,24 @@ class SoundWord(
     fun copy(
         label: String = this.label,
         samples: List<FloatArray> = this.samples,
-        answer: Answer = this.answer,
-    ): SoundWord = SoundWord(id, label, samples, answer)
+        meaning: SoundMeaning = this.meaning,
+    ): SoundWord = SoundWord(id, label, samples, meaning)
 
     /** 多加一段样本。 */
     fun withSample(embedding: FloatArray): SoundWord = copy(samples = samples + embedding)
+
+    /** 破译出结果（或者结论被推翻）之后，改它的意思。 */
+    fun withMeaning(m: SoundMeaning): SoundWord = copy(meaning = m)
+
+    /**
+     * 这一声对应题库里的哪一件事。是 [SoundMeaning.Yes] / [No] / [Unknown] 时为 null。
+     *
+     * ★ 有这个属性之后，「认出一声」和「知道他要干什么」是同一步 ——
+     *   匹配到词条就同时拿到了 [Need]（带着 category / keywords），
+     *   可以直接记进护理记录、触发待办，不用再查一次表。
+     */
+    val need: Need?
+        get() = (meaning as? SoundMeaning.About)?.let { QuestionBank.byId[it.needId] }
 
     // ⚠️ 刻意**不**写成 data class：`List<FloatArray>` 的 equals 是引用比较，
     //    一个"看起来对但其实按引用比"的 equals 比没有 equals 更危险 ——

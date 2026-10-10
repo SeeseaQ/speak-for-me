@@ -1,12 +1,10 @@
 package com.speakforme.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.text.InputFilter
 import android.view.View
-import android.widget.EditText
-import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -14,6 +12,7 @@ import androidx.core.content.ContextCompat
 import com.speakforme.app.audio.SoundEmbedder
 import com.speakforme.app.audio.WavRecorder
 import com.speakforme.app.core.SoundFrames
+import com.speakforme.app.core.SoundMeaning
 import com.speakforme.app.core.SoundVocabulary
 import com.speakforme.app.core.SoundWord
 import com.speakforme.app.databinding.ActivitySoundBinding
@@ -23,14 +22,30 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * 「他自己的声音」—— 家属教设备认他的声音的地方。
+ * 「他自己的声音」—— 家属侧。老人屏幕上不会出现这一页。
+ *
+ * ══════════════════════════════════════════════════════════════════
+ * ★ 这一页已经**不负责「起名字」**了 —— 那是上一版的错
+ * ══════════════════════════════════════════════════════════════════
+ *
+ * 上一版这里有一个输入框：家属打上「疼」两个字，这一声就叫疼了。
+ * 那条路对床边这个场景是断的：
+ *   · 病人说不出话，也可能看不懂字 —— 名字不该由他输，也不该由别人替他编
+ *   · 农村家里没有护工，家属（常常是老伴）未必会打中文
+ *   · 就算打出来了，**那还是家属猜的**，病人从没确认过
+ *
+ * ★ 现在的分工：
+ *   · 这一页（家属侧）—— 录样本、看有哪些意思、试一下认不认得出
+ *   · [SoundProbeActivity]（**病人侧**）—— 设备用语音问「您这一声，是表示疼吗」，
+ *     他答是或不是，一直问到确认为止
+ *   名字是**问出来的**，不是打出来的。这一页只负责把「问问他」按下去。
  *
  * ══════════════════════════════════════════════════════════════════
  * 这一页在坚持的一件事：**主语是病人**
  * ══════════════════════════════════════════════════════════════════
  *
- * 界面上每一句话都在防同一个误会：家属会不会理解成"教老人该怎么哼"。
- * 一旦理解成那样，这件事就变成了又一件他做不好的训练 ——
+ * 界面上每一句话都在防同一个误会：家属会不会理解成「教老人该怎么哼」。
+ * 一旦理解成那样，这件事就变成又一件他做不好的训练 ——
  * 而卒中后最伤人的不是做不到，是**反复被提醒自己做不到**。
  *
  * 所以：
@@ -38,16 +53,13 @@ import java.util.concurrent.Executors
  *   · 录的是**家属**的手（一个按钮按一下），不是让病人反复发同一个音
  *     （依据：开源项目 Parrot.py 的文档写着「录一个短 click 声音花了我 15 分钟，非常累」）
  *   · 认不出来时说「这一声还没教过」，不说「没听懂」、不说「失败」
- *     （依据：习得性无助的成因路径就是"努力了但没有回应"）
+ *     （依据：习得性无助的成因路径就是「努力了但没有回应」）
  *
- * ══════════════════════════════════════════════════════════════════
- * 一次录音为什么是「按一下、他自己停」
- * ══════════════════════════════════════════════════════════════════
- *
- * 不是按一下开始再按一下停 —— 那要求家属盯着屏幕找时机，
- * 而这次要录的恰恰是"病人自然发出来的那一声"。
- * 所以交给 [WavRecorder] 自己判断：出现过人声、之后静音 1.2 秒就收工；
- * 一直没声音就等 8 秒放弃。家属唯一要做的动作是「按一下」。
+ * ★ 一次录音为什么是「按一下、他自己停」：
+ *   不是按一下开始再按一下停 —— 那要求家属盯着屏幕找时机，
+ *   而这次要录的恰恰是「病人自然发出来的那一声」。
+ *   所以交给 [WavRecorder] 自己判断：出现过人声、之后静音 1.2 秒就收工；
+ *   一直没声音就等 8 秒放弃。家属唯一要做的动作是「按一下」。
  */
 class SoundActivity : AppCompatActivity() {
 
@@ -65,6 +77,21 @@ class SoundActivity : AppCompatActivity() {
 
     private var embeddingReady = false
     private var busy = false
+
+    private companion object {
+        /** 还没破译出来的词条叫什么。**只是一个占位**，不是名字。 */
+        const val PLACEHOLDER_LABEL = "还没问出来"
+
+        /**
+         * 从破译页回来之后，隔多久再重读一次盘。
+         *
+         * ⚠️ 这不是「猜一个时间」，是补一个**已知的窗口**：
+         *    破译页用 [SoundStore.save] 落盘，而它是**异步**的（排队走单线程）。
+         *    刚 finish 回来那一瞬间，那个几 KB 的写可能还没排到。
+         *    400ms 是个宽松值 —— 正常几十毫秒就好了。
+         */
+        const val RELOAD_AFTER_MS = 400L
+    }
 
     private val askMic = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -92,11 +119,21 @@ class SoundActivity : AppCompatActivity() {
             runOnUiThread {
                 embeddingReady = ok
                 showStatus(
-                    if (ok) "准备好了。先教它一个新声音吧。"
+                    if (ok) "准备好了。先教它一个新声音吧 —— 让他发一声，然后按「问问他」。"
                     else (embedder.failureReason ?: "这台手机暂时用不了这个功能。按键和「应一声」都照常能用。")
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 从破译页回来时，label 和意思可能已经被病人确认过了 —— 重读一次。
+        // ⚠️ 必须重读，不能靠内存里那份：破译是**另一个 Activity** 改的盘。
+        reload()
+        b.root.postDelayed({
+            if (!isFinishing && !isDestroyed) reload()
+        }, RELOAD_AFTER_MS)
     }
 
     override fun onDestroy() {
@@ -112,6 +149,14 @@ class SoundActivity : AppCompatActivity() {
 
     // ============================================================ 词条表
 
+    private fun reload() {
+        val fresh = SoundStore.load(this)
+        if (fresh.isEmpty()) return
+        words.clear()
+        words.addAll(fresh)
+        renderWords()
+    }
+
     private fun renderWords() {
         b.listWords.removeAllViews()
         b.tvEmpty.visibility = if (words.isEmpty()) View.VISIBLE else View.GONE
@@ -121,6 +166,8 @@ class SoundActivity : AppCompatActivity() {
             val item = ItemSoundWordBinding.inflate(layoutInflater, b.listWords, false)
             item.tvName.text = w.label
             item.tvState.text = stateOf(w, p)
+            item.btnAsk.text = if (w.meaning is SoundMeaning.Unknown) "问问他" else "再问"
+            item.btnAsk.setOnClickListener { onAskTapped(w) }
             item.btnRecord.setOnClickListener { onRecordForWord(w) }
             item.btnMore.setOnClickListener { showWordMenu(w) }
             b.listWords.addView(item.root)
@@ -130,10 +177,18 @@ class SoundActivity : AppCompatActivity() {
     /**
      * 卡片上那行状态。
      *
-     * 🔴 它必须说清"现在能不能用"。少了它，家属录了两遍没反应，
+     * 🔴 它必须说清「现在能不能用」。少了它，家属录了两遍没反应，
      *    只会以为设备坏了 —— 而其实是样本还不够。
+     *
+     * ★ 还没破译的时候，这一行**先说要紧的那件事**（去问），
+     *   而不是报「还差 2 遍」—— 否则家属会一路录到够数，
+     *   然后发现设备仍然不知道这一声是什么意思。
      */
     private fun stateOf(w: SoundWord, p: SoundVocabulary.Params): String {
+        if (w.meaning is SoundMeaning.Unknown) {
+            return "还不知道这一声是什么意思。点「问问他」—— 他会应一声是或不是。"
+        }
+
         val n = w.samples.size
         val left = p.minSamplesPerWord - n
         return when {
@@ -143,75 +198,126 @@ class SoundActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * 教一个新声音。
+     *
+     * ★ 这里**不再问家属「这一声是什么意思」** —— 那个问题只有病人能回答，
+     *   而且不是用打字回答。
+     *   流程：先录一声 → 建一个「还不知道意思」的词条 → 进破译页去问病人。
+     */
     private fun promptNewWord() {
         val p = SoundVocabulary.Params()
         if (words.size >= p.maxWords) {
             showStatus("最多教 ${p.maxWords} 个。先把已经能用的整理一下 —— 能稳稳分清几个，比含糊地分清一大堆有用。")
             return
         }
+        if (!embeddingReady) {
+            showStatus("声音功能还在准备，稍等一下下。")
+            return
+        }
 
-        val input = EditText(this)
-        input.hint = "比如：疼 / 要翻身 / 想喝水"
-        input.filters = arrayOf(InputFilter.LengthFilter(10))
-
-        // AlertDialog 直接把 EditText 当 contentView 会贴到边上
-        val box = FrameLayout(this)
-        val pad = (20 * resources.displayMetrics.density).toInt()
-        box.setPadding(pad, pad / 2, pad, 0)
-        box.addView(input)
-
-        AlertDialog.Builder(this)
-            .setTitle("这一声是什么意思？")
-            .setView(box)
-            .setPositiveButton("好") { _, _ ->
-                val name = input.text.toString().trim()
-                if (name.isEmpty()) return@setPositiveButton
-                val w = SoundWord(id = newId(), label = name, samples = emptyList())
+        // ★ 先录一声，录到了才建词条。
+        //   没录到就什么都没建 —— 不留一堆空词条让家属去猜哪个是哪个。
+        recordOnce { pcm, runs ->
+            if (pcm == null) {
+                showStatus("这一遍没听到声音。让他再发一声，然后你按一下。")
+                return@recordOnce
+            }
+            if (runs > 1) {
+                // 不是错误，是「这一遍录进了两次发声」。不说清的话，
+                // 家属会以为设备坏了，其实只是录法要改一下。
+                showStatus("这一遍里有 $runs 次发声。设备要的是「单独的那一声」——让他发一次、停一下，再录。")
+                return@recordOnce
+            }
+            embed(pcm) { emb ->
+                if (emb == null) {
+                    showStatus("这一声太轻或者太短，没抓住。让他再发一声试试。")
+                    return@embed
+                }
+                val w = SoundWord(
+                    id = newId(),
+                    label = PLACEHOLDER_LABEL,
+                    samples = listOf(emb),
+                )
                 words.add(w)
                 SoundStore.save(this, words)
                 renderWords()
-                showStatus("教了「$name」。现在让他发一声，然后点它右边的「录一声」。一个意思录 ${p.minSamplesPerWord} 遍就能用。")
+                openProbe(w)
             }
-            .setNegativeButton("算了", null)
-            .show()
+        }
+    }
+
+    /** 卡片上的「问问他」/「再问」。 */
+    private fun onAskTapped(w: SoundWord) {
+        if (w.meaning is SoundMeaning.Unknown) {
+            // 还没破译过：`sound_teach.wav` 里正好是**这一声**（刚录完就进来的），
+            // 直接去问就行，不用再录一遍。
+            openProbe(w)
+        } else {
+            // 已经有意思了 —— 重问要先让他再发一声，
+            // 否则破译页回放的是上一次那个文件，病人听到的不是「这一声」。
+            reprobe(w)
+        }
+    }
+
+    /** 去问病人：这一声是什么意思。 */
+    private fun openProbe(w: SoundWord) {
+        startActivity(
+            Intent(this, SoundProbeActivity::class.java)
+                .putExtra(SoundProbeActivity.EXTRA_WORD_ID, w.id)
+        )
+    }
+
+    /**
+     * 重新问一遍意思。
+     *
+     * ★ 为什么要先再录一声：破译页第一问之前，会把「他刚发的那一声」放给他听
+     *   （「您这一声」这几个字得有指代对象）。而那个音频文件是**上一次**录的，
+     *   不重新录，病人听到的就是别的一声 —— 整段问答从第一句起就是错的。
+     */
+    private fun reprobe(w: SoundWord) {
+        if (!embeddingReady) {
+            showStatus("声音功能还在准备，稍等一下下。")
+            return
+        }
+        recordOnce { pcm, runs ->
+            if (pcm == null) {
+                showStatus("这一遍没听到声音。让他再发一声，然后你按一下。")
+                return@recordOnce
+            }
+            if (runs > 1) {
+                showStatus("这一遍里有 $runs 次发声。设备要的是「单独的那一声」——让他发一次、停一下，再录。")
+                return@recordOnce
+            }
+            embed(pcm) { emb ->
+                if (emb == null) {
+                    showStatus("这一声太轻或者太短，没抓住。让他再发一声试试。")
+                    return@embed
+                }
+                val i = words.indexOfFirst { it.id == w.id }
+                if (i < 0) return@embed
+                // 顺手把这一遍也收成样本（同一类的又一个例子），但不强求 ——
+                // 它可能和已有的几乎一样，那就只是白录一遍，不该因此卡住重问。
+                var next = words[i]
+                if (!SoundVocabulary.isDuplicate(next, emb)) next = next.withSample(emb)
+                next = next.withMeaning(SoundMeaning.Unknown)
+                words[i] = next
+                SoundStore.save(this, words)
+                renderWords()
+                openProbe(next)
+            }
+        }
     }
 
     private fun showWordMenu(w: SoundWord) {
         AlertDialog.Builder(this)
             .setTitle(w.label)
-            .setItems(arrayOf("改个名字", "删掉这个意思")) { _, which ->
+            .setItems(arrayOf("重新问一遍是什么意思", "删掉这个意思")) { _, which ->
                 when (which) {
-                    0 -> renameWord(w)
+                    0 -> reprobe(w)
                     1 -> confirmDeleteWord(w)
                 }
             }
-            .show()
-    }
-
-    private fun renameWord(w: SoundWord) {
-        val input = EditText(this)
-        input.setText(w.label)
-        input.filters = arrayOf(InputFilter.LengthFilter(10))
-
-        val box = FrameLayout(this)
-        val pad = (20 * resources.displayMetrics.density).toInt()
-        box.setPadding(pad, pad / 2, pad, 0)
-        box.addView(input)
-
-        AlertDialog.Builder(this)
-            .setTitle("换成什么名字？")
-            .setView(box)
-            .setPositiveButton("好") { _, _ ->
-                val name = input.text.toString().trim()
-                if (name.isEmpty()) return@setPositiveButton
-                val i = words.indexOfFirst { it.id == w.id }
-                if (i < 0) return@setPositiveButton
-                // ⚠️ 改的是 label，不动 id 和样本 —— 改名是一次改名，不是换了一个意思
-                words[i] = words[i].copy(label = name)
-                SoundStore.save(this, words)
-                renderWords()
-            }
-            .setNegativeButton("算了", null)
             .show()
     }
 
@@ -242,7 +348,7 @@ class SoundActivity : AppCompatActivity() {
                 return@recordOnce
             }
             if (runs > 1) {
-                // 不是错误，是"这一遍录进了两次发声"。不说清的话，
+                // 不是错误，是「这一遍录进了两次发声」。不说清的话，
                 // 家属会以为设备坏了，其实只是录法要改一下。
                 showStatus("这一遍里有 $runs 次发声。设备要的是「单独的那一声」——让他发一次、停一下，再录。")
                 return@recordOnce
@@ -263,8 +369,8 @@ class SoundActivity : AppCompatActivity() {
 
         if (SoundVocabulary.isDuplicate(words[i], emb)) {
             // ★ 专门提示这件事：老人连着哼同一声、家属连着按五次，
-            //   表里会多出五个几乎一样的样本 —— 家属看到"已录 5 遍"就以为够了，
-            //   真正缺的是"他状态不一样时的那一声"。
+            //   表里会多出五个几乎一样的样本 —— 家属看到「已录 5 遍」就以为够了，
+            //   真正缺的是「他状态不一样时的那一声」。
             showStatus("这一声和刚才录的几乎一样。换个时候再录 —— 设备要的是「不一样的那几遍」，一样的不算。")
             return
         }
@@ -309,8 +415,8 @@ class SoundActivity : AppCompatActivity() {
                 val m = SoundVocabulary.match(emb, prepared)
                 showStatus(
                     if (m == null) {
-                        // 🔴 认不出来时**不能说"失败"**。这不是他的错，
-                        //    也不该让他看到任何"你没做对"的暗示。
+                        // 🔴 认不出来时**不能说「失败」**。这不是他的错，
+                        //    也不该让他看到任何「你没做对」的暗示。
                         "这一声还不像教过的任何一个。没关系 —— 那说明它是个新声音，可以再教一个意思给它。"
                     } else {
                         SoundVocabulary.describe(m) + "。"
@@ -340,7 +446,10 @@ class SoundActivity : AppCompatActivity() {
         setButtonsEnabled(false)
         showStatus("正在听… 让他发一声。")
 
-        val file = File(cacheDir, "sound_teach.wav")
+        // 🔴 文件名由 [SoundProbeActivity.TEACH_WAV] 定义 —— 破译页要拿这个文件
+        //    把他刚发的那一声放回给他听。两边必须指向同一个文件，
+        //    所以只在一处写字面量。
+        val file = File(cacheDir, SoundProbeActivity.TEACH_WAV)
         val r = WavRecorder(file)
         val started = r.start(
             maxMillis = 4000,
@@ -379,7 +488,7 @@ class SoundActivity : AppCompatActivity() {
         }
     }
 
-    /** 把"他实际出声的那一段"送去算嵌入。切段是这里做的 —— 见 SoundFrames 的注释。 */
+    /** 把「他实际出声的那一段」送去算嵌入。切段是这里做的 —— 见 SoundFrames 的注释。 */
     private fun embed(pcm: ShortArray, onDone: (FloatArray?) -> Unit) {
         io.execute {
             val samples = SoundFrames.toFloat(pcm)
@@ -397,6 +506,7 @@ class SoundActivity : AppCompatActivity() {
         b.btnTryOnce.isEnabled = enabled
         for (i in 0 until b.listWords.childCount) {
             val row = b.listWords.getChildAt(i)
+            row.findViewById<View>(R.id.btnAsk)?.isEnabled = enabled
             row.findViewById<View>(R.id.btnRecord)?.isEnabled = enabled
             row.findViewById<View>(R.id.btnMore)?.isEnabled = enabled
         }
@@ -407,7 +517,7 @@ class SoundActivity : AppCompatActivity() {
         b.tvStatus.text = text
     }
 
-    /** 新词条的 id。只需要在本机唯一 —— 它是"这个意思"的身份，不参与任何展示。 */
+    /** 新词条的 id。只需要在本机唯一 —— 它是「这个意思」的身份，不参与任何展示。 */
     private fun newId(): String =
         "w" + System.currentTimeMillis().toString(36) + (0..999).random().toString(36)
 }

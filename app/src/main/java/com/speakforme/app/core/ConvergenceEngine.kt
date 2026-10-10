@@ -80,7 +80,17 @@ class ConvergenceEngine(
      * 默认 0.0 = 完全按信息增益走，不做任何人为偏好。
      * 调成 0.05 之类会更容易"先问大类"，但那就不是纯信息增益了 —— 演示时建议保持 0。
      */
-    private val stageBonus: Double = 0.0
+    private val stageBonus: Double = 0.0,
+
+    /**
+     * 允许问哪几层的问题。
+     *
+     * ★ 默认两层都问 = 主流程（先大类分诊，再具体需求），**行为一个字没变**。
+     *   破译一声时传 `setOf(2)` —— 见 [SoundProbe]：
+     *   那里问的是「这一声是什么意思」，而第一层的问法（「是不是身上难受？」）
+     *   只有在「你现在怎么了」这个语境下才成立。
+     */
+    private val allowedStages: Set<Int> = setOf(1, 2)
 ) {
     private val belief = HashMap<String, Double>()
     private val askedIds = LinkedHashSet<String>()
@@ -162,7 +172,9 @@ class ConvergenceEngine(
         //       阈值由 tools/validate_engine.py 扫出来：软上限 11 问时 20/20 全收敛、平均 6.65 问。
         if (askedCount >= softMaxQuestions) {
             if (best != null && !bestIsUnknown) {
-                val confirm = bank.questions.firstOrNull { it.id == "Q_" + best.first.id }
+                val confirm = bank.questions.firstOrNull {
+                    it.id == "Q_" + best.first.id && it.stage in allowedStages
+                }
                 if (confirm != null && confirm.id !in askedIds) {
                     return Turn.Ask(confirm, askedCount + 1, conf, ruledOut())
                 }
@@ -239,7 +251,9 @@ class ConvergenceEngine(
     /** 给出结论；刚被否定过一次时，先把这个候选问出来确认（见 [confirmBeforeDone]）。 */
     private fun done(need: Need, conf: Double): Turn {
         if (confirmBeforeDone) {
-            val confirm = bank.questions.firstOrNull { it.id == "Q_" + need.id }
+            val confirm = bank.questions.firstOrNull {
+                it.id == "Q_" + need.id && it.stage in allowedStages
+            }
             if (confirm != null && confirm.id !in askedIds) {
                 return Turn.Ask(confirm, askedCount + 1, conf, ruledOut())
             }
@@ -255,6 +269,7 @@ class ConvergenceEngine(
 
         for (q in bank.questions) {
             if (q.id in askedIds) continue
+            if (q.stage !in allowedStages) continue
             // 刚被否定的结论，别再拿它的确认题去问（「不是身上疼」→ 下一句又问「是不是身上疼？」）。
             // 按信息增益它可能还有一点信息量，但在人听来就是没听进去。真机上抓到的。
             if (q.id.removePrefix("Q_") in rejectedIds) continue
