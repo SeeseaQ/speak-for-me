@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import com.speakforme.app.Config
 import com.speakforme.app.MainActivity
 import com.speakforme.app.R
+import com.speakforme.app.Role
 import com.speakforme.app.care.CareNotifier
 import com.speakforme.app.care.CareStore
 import com.speakforme.app.care.MedStore
@@ -56,6 +57,23 @@ class BedsideService : Service() {
         private const val REPEAT_MS = 40L * 60_000L
 
         fun start(ctx: Context, status: String? = null) {
+            // ★ 身份闸 —— 床边值守只属于「病人床边」这台手机。
+            //
+            // 🔴 它放在这里（唯一的入口），而不是让每个调用点自己记得判断。
+            //    理由是踩过的：2026-10-11 实测漏了两处 ——
+            //      ① 首次打开时 MainActivity 先起服务、之后才问身份，
+            //         用户选了「照护者」却没有谁去停它（全工程 stopService 只有一处）；
+            //      ② BootReceiver 只看 watchMode、不看身份，
+            //         照护者手机重启后又把床边值守拽起来。
+            //    两处的结果一样：照护者手机上挂一条「床边设备一直在值守」，
+            //    数小时后还会发出**带提示音**的护理提醒。
+            //    靠在调用点各记一次，就一定会有第三次 —— 闸门收在这一处。
+            //
+            // ⚠️ `roleChosen` 也必须查：首次打开时 `Config.role` 的默认值就是 BEDSIDE，
+            //    只查 role 会在「还没问过身份」的时候就把服务起来，而用户可能选照护者。
+            //    于是首次打开走到这里会空跑一次，真正起来是在身份选定之后（见 pickRole 回调）。
+            if (!Config.roleChosen || Config.role != Role.BEDSIDE) return
+
             val i = Intent(ctx, BedsideService::class.java).apply {
                 if (status != null) putExtra(EXTRA_STATUS, status)
             }
@@ -279,6 +297,9 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != Intent.ACTION_BOOT_COMPLETED) return
         if (!Config.watchMode) return
+        // ⚠️ 这里**不**重复判断身份：照护者手机不该起床边值守这件事，
+        //    由 BedsideService.start() 自己那道闸拦（见那里的注释）。
+        //    两处都写就是「两个字段描述同一件事」，迟早对不上。
         BedsideService.start(context)
     }
 }

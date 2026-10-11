@@ -199,10 +199,16 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) {
         if (Config.role == Role.CAREGIVER) {
+            // ⚠️ 照护者这条路**只走人、不起任何东西**。
+            //    onCreate 里那句 `BedsideService.start()` 在首次打开时会因为
+            //    `roleChosen == false` 而空跑（见 BedsideService.start() 的身份闸），
+            //    所以这里既不需要补一句 stopService，也不该补 —— 它从来没起来过。
             startActivity(Intent(this, CaregiverActivity::class.java))
             finish()
             return@registerForActivityResult
         }
+        // 选了「床边」：身份此刻才定下来，服务在这里真正起来
+        BedsideService.start(this)
         when {
             !Config.channelsChosen -> pickChannels.launch(ChannelPickerActivity.intent(this))
             !Config.dialectChosen -> openDialectPicker(onboarding = true)
@@ -244,6 +250,11 @@ class MainActivity : AppCompatActivity() {
             onAvailabilityChanged = { ok, reason -> onFaceAvailability(ok, reason) },
         )
         bindClicks()
+        // ⚠️ 这一句在**问身份之前**跑。第一次打开时 `Config.roleChosen` 还是 false，
+        //    BedsideService.start() 自己那道身份闸会让它空跑 —— 这是有意的：
+        //    真正起来是在身份选定之后（见 pickRole 回调）。
+        //    ⇒ 别把这句挪到 `if (!Config.roleChosen)` 下面来「修」它，那样
+        //      「非首次的床边用户」就永远起不来了（那条路不走 pickRole 回调）。
         BedsideService.start(this)
 
         // ⓪ 第一次打开：先问这台手机给谁用（病人床边 / 家属护工）。选了照护者就不往下走了
