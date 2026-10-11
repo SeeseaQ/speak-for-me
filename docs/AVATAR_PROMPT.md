@@ -96,6 +96,36 @@ DeepSeek 娘是有具体创作者的拟人形象（那张 refsheet 上带「知�
 > 老年人晶状体会随年龄黄化并**吸收蓝光**，蓝字在白底上的**实际对比度只剩约 3.5:1**；且蓝-绿在等亮度时会互相混淆。详见 §0.2。
 > ⇒ **现有暖色四值是对的，保持不动。** 真要换，只能在暖光谱里换（琥珀 ↔ 陶土 ↔ 暖绿），且必须重新核 **7:1** 对比度。
 
+### 2.1 取景与肢体：要身体，但**不要肢体语言**
+
+**结论：保留身体（不做纯头像），但界面上只显示上半身；手臂保留轮廓、不做手势。**
+
+判据只有一条 —— **这个部位在六个状态里会不会变？不会变的，就是装饰。**
+
+| 部位 | 六个状态里会变吗 | 处置 |
+|---|---|---|
+| 眼 / 眉 / 嘴 / 腮红 | 全都变 | **核心** —— 承载全部情绪信息 |
+| 躯干（前倾 / 收拢 / 直立） | 会变（在听 / 接住 / 平静） | **保留** —— 这是脸表达不了的那一部分 |
+| 手臂（张开一点 / 收拢） | 只做**整体收放**，信息与脸重复 | 保留轮廓，**不做手势** |
+| 腿 / 脚 | **一动不动** | **裁掉** —— 纯装饰，却吃掉约 40% 画高 |
+
+**为什么不做「肢体语言」（挥手 / 比划 / 竖拇指）：**
+
+- 🔴 老年人对小细节的分辨力下降（§0.1），手势的语义**读不出来**
+- 🔴 **六张图的肢体位置必须像素级一致** —— 手是最容易漂的部位，是最大的返工来源
+- 🔴 手势容易滑向「**催**」（招手＝快点），冲撞硬约束 C5
+- 🔴 会重新引入「**它是个能帮忙的活物**」的身体期待 —— 这正是 §0.5 排除家人形象的同一条理由
+- ⚠️ 现有 `AvatarView` 的五个参数（`eyeOpen` / `eyeSize` / `gazeY` / `smile` / `listenWaves`）**全是脸的**；加手臂＝新增一套参数和一条插值路径，收益低
+
+**取景为什么必须收窄（不是审美问题，是数字）：**
+
+- 现有实现 `r = min(width, height) * 0.36f` ⇒ **脸的直径占形象区短边的 72%**
+- 若换成全身像，脸只剩形象区高度的 1/2.55 ≈ **39%** ⇒ **脸的面积只剩现在的 29%**
+- 病人屏的形象区只占屏幕约三分之一（上面是形象、中间是问句、下面是三个大键），本来就不大；脸再缩到三分之一，对**老年低视力**人群是实打实的损失
+
+⇒ **建议取景：头 + 肩到腰（半身），脸保持在形象区短边的 55% 左右。**
+⚠️ **不必重出图** —— 出图只是设计参考，最终是矢量代码画的，**裁切与缩放在代码里做**（§8）。
+
 ---
 
 ## 3. 第 1 步 · 角色设定图（先只出这一张）
@@ -159,7 +189,7 @@ stars, exclamation marks, speech bubbles, watermark, signature.
 | `IDLE` | 我在这儿 | 平静，圆眼睛睁开，抿嘴的浅笑，两只手自然垂放 |
 | `SPEAKING` | 在跟您说话 | 嘴微张像正在吐字，眼睛正常，手抬起一点 |
 | `LISTENING` | 在听您 | 眼睛比平时略大，头向观众方向微倾，小抿嘴，**头两侧各两道声纹弧**（强调色），手张开 |
-| `THINKING` | 我想一想 | 视线往上看（瞳孔靠上），眉微抬，嘴近乎一条平线，一只手靠近下巴 |
+| `THINKING` | 我想一想 | 视线往上看（瞳孔靠上），眉微抬，嘴近乎一条平线，**手保持自然**，身体略微后靠（不做托腮那类手势，见 §2.1） |
 | `HAPPY` | 好的 | 眼睛弯成上翘的月牙，**嘴明显上扬**（笑的主要载体是嘴，见 §0.1），腮红可见 |
 | `ATTENTIVE` | （复述他自己说出的那个意思） | 🔴 **认真，但不是难过**：视线**正对观众**、眼睛略大但不夸张、眉略抬、嘴是一条柔和的闭合线、手收拢贴近身体。<br>⚠️ **不许画出「心疼 / 担忧 / 悲伤」** —— 那是俯视（§5.2） |
 
@@ -182,7 +212,7 @@ Do not add or remove any design element.
 |---|---|
 | `IDLE` | `Calm and settled. Round eyes open at normal size, closed mouth with a very slight relaxed smile, both hands hanging naturally.` |
 | `LISTENING` | `Attentive and leaning in. Eyes slightly larger than normal, head tilted a little toward the viewer, lips gently closed, two sound-wave arcs on each side of the head, hands open.` |
-| `THINKING` | `Effortful thinking, NOT confusion. Gaze lifted upward, eyebrows slightly raised, mouth almost a flat line, one hand near the chin.` |
+| `THINKING` | `Effortful thinking, NOT confusion. Gaze lifted upward, eyebrows slightly raised, mouth almost a flat line, hands kept relaxed at the sides, body settled slightly back.` |
 | `SPEAKING` | `Speaking. Mouth open as if forming a word, eyes normal, one hand lifted slightly.` |
 | `HAPPY` | `Pleased. Eyes curved into upward crescents, mouth clearly turned up (the mouth carries the smile, not the eyes), cheeks blushed.` |
 | `ATTENTIVE` | `Attentive and serious, NOT sad. Gaze straight at the viewer, eyes slightly larger than normal but not wide, eyebrows slightly raised, mouth a soft closed line, hands drawn in close to the body. Do not add any worried, pitying or tearful quality.` |
