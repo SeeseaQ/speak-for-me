@@ -1,3 +1,13 @@
+# Speak for Me · 有应
+
+面向表达障碍患者的床边沟通 App，让使用者通过简单回应参与确认自己的需求。
+
+- [项目声明与介绍](docs/PROJECT_OVERVIEW.md)
+- [十页项目说明 PDF](docs/有应-项目说明.pdf)
+- [Android 调试安装包下载](https://github.com/SeeseaQ/speak-for-me/releases)
+
+## 原有开发文档
+
 # 替你开口 · 床边端
 
 > 一台放在床边的旧手机，替说不出话的人**主动问**「是不是……」，20 个问题内收敛出一句完整的话，再用他自己的方言念出来，并发一条语音给子女。
